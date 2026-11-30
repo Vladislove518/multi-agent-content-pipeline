@@ -1,33 +1,34 @@
 # Multi-Agent Content Pipeline
 
-An internal tool for a marketing team: agents on the Claude API write email newsletters and blog
-articles, check them, test the result and send drafts to the email platform. Managed from a Telegram
-bot and a PWA dashboard that installs on a phone.
+Внутренний инструмент маркетинговой команды: агенты на Claude API пишут email-рассылки и статьи для блога,
+проверяют их, тестируют результат и отправляют черновики в email-платформу. Управление через Telegram-бота
+и PWA-дашборд, который ставится на телефон.
 
-> Demo copy of a project that runs in production. Keys, client data and company names are removed,
-> so it won't run as is. The working repos are private, I can show them on a call.
+> Демо-копия проекта, который работает в проде. Ключи, данные клиентов и названия компаний убраны,
+> поэтому как есть он не запустится. Рабочие репозитории приватные, могу показать на созвоне.
 
-## Agents (`server/agents/`)
+## Агенты (`server/agents/`)
 
-| Agent | What it does |
+| Агент | Что делает |
 |---|---|
-| `generator.js` | Writes an email or article from a short brief, using brand rules and examples |
-| `rag.js` | Vector memory: Jina embeddings + Supabase pgvector, pulls relevant past tasks into the prompt |
-| `qa.js` | A separate model call that reviews the draft against a checklist |
-| `normalize.js` | Fixes HTML for email clients (tables, inline styles, image sizes) |
-| `tester.js` | Checks links, images and required blocks in the result |
-| `sendsay.js` | Uploads images and creates a draft campaign in the email platform via API |
-| `blog.js` | Publishes an article to a CRM without an API through browser automation (Puppeteer) |
-| `reminders.js` | Deadline reminders for the team |
+| `generator.js` | Пишет письмо или статью по короткому брифу, с правилами бренда и примерами |
+| `rag.js` | Векторная память: эмбеддинги Jina + Supabase pgvector, подтягивает в промпт похожие прошлые задачи |
+| `qa.js` | Отдельный вызов модели проверяет черновик по чек-листу |
+| `normalize.js` | Чинит HTML под почтовые клиенты (таблицы, inline-стили, размеры картинок) |
+| `tester.js` | Проверяет ссылки, картинки и обязательные блоки в результате |
+| `sendsay.js` | Загружает картинки и создаёт черновик рассылки в email-платформе через API |
+| `blog.js` | Публикует статью в CRM без API через автоматизацию браузера (Puppeteer) |
+| `reminders.js` | Напоминания команде о дедлайнах |
 
-`pipelineLog.js` records every step, so a failed run can be inspected.
+`pipelineLog.js` записывает каждый шаг, чтобы упавший запуск можно было разобрать.
 
-## Interfaces
+## Интерфейсы
 
-- Telegram bot: (`server/bot/`): send a brief, approve or reject the draft with buttons, get notifications.
-- PWA dashboard: (`client/`): tabs for letters, banners, articles and reminders.
-- Notifications: with fallback: web push -> Telegram -> email.
+- Telegram-бот (`server/bot/`): отправить бриф, принять или отклонить черновик кнопками, получать уведомления.
+- PWA-дашборд (`client/`): вкладки писем, баннеров, статей и напоминаний.
+- Уведомления с запасными каналами: web push -> Telegram -> email.
+- Монитор Telegram-чатов (`server/telegram-monitor/`): ловит задачи из рабочих чатов.
 
-## Stack
+## Стек
 
-Node.js, Express, Claude API, Supabase + pgvector, Jina embeddings, Puppeteer, SQLite, Telegram Bot API, Web Push (VAPID), PWA.
+Node.js, Express, Claude API, Supabase + pgvector, эмбеддинги Jina, Puppeteer, SQLite, Telegram Bot API, Web Push (VAPID), PWA.
