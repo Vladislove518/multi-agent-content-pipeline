@@ -1,0 +1,27 @@
+node_modules/
+.env
+.claude/
+.env.local
+.env.production
+
+.crm-session/
+.sendsay-session/
+.tmp-uploads/
+*.err
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.tmp
+
+# Database (хранится на сервере, не в git)
+*.db
+
+# Настройки с ключами (хранятся на сервере, не в git)
+settings.json

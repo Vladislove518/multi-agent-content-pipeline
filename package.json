@@ -1,0 +1,36 @@
+{
+  "name": "acme-workflow",
+  "version": "1.0.0",
+  "description": "Система автоматизации ACME",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.52.0",
+    "@supabase/supabase-js": "^2.105.4",
+    "axios": "^1.7.0",
+    "better-sqlite3": "^12.10.0",
+    "dotenv": "^16.4.0",
+    "express": "^4.19.0",
+    "express-rate-limit": "^8.5.2",
+    "express-session": "^1.19.0",
+    "helmet": "^8.1.0",
+    "install": "^0.13.0",
+    "mammoth": "^1.8.0",
+    "multer": "^2.1.1",
+    "node-telegram-bot-api": "^0.66.0",
+    "nodemailer": "^6.9.0",
+    "openai": "^6.37.0",
+    "puppeteer": "^24.43.1",
+    "telegram": "^2.26.22",
+    "voyageai": "^0.2.1",
+    "web-push": "^3.6.7",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0",
+    "pngjs": "^7.0.0"
+  }
+}

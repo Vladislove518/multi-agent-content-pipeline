@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ACME AI">
+  <link rel="manifest" href="/manifest.json">
+  <title>ACME AI</title>
+  <script>
+    // Удаляем все SW и кеши - они были источником bagov с некликабельностью
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(reg) { reg.unregister(); });
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        names.forEach(function(name) { caches.delete(name); });
+      });
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+@supports(padding:env(safe-area-inset-bottom)){
+  body{padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+}
+:root{
+  --bg:#0F1117;--bg2:#1A1D27;--bg3:#21253A;--bg4:#2A2F45;
+  --acc:#C8FF57;--acc2:#A8E040;--acc-dim:rgba(200,255,87,0.12);--acc-dim2:rgba(200,255,87,0.06);
+  --txt:#F0F2FF;--txt2:#8B90A8;--txt3:#555A72;
+  --bdr:rgba(255,255,255,0.07);--bdr2:rgba(255,255,255,0.12);
+  --red:#FF5A5A;--orange:#FF8C42;--green:#4ADE80;--blue:#60A5FA;--purple:#A78BFA;
+  --r4:4px;--r8:8px;--r12:12px;
+  --font-sans:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono','Fira Code','SF Mono',monospace;
+}
+.dash{display:flex;height:100dvh;background:var(--bg);overflow:hidden;font-family:var(--font-sans);font-size:13px;color:var(--txt)}
+.sidebar{width:220px;background:var(--bg2);display:flex;flex-direction:column;border-right:0.5px solid var(--bdr);flex-shrink:0}
+.sb-logo{padding:20px 18px 16px;border-bottom:0.5px solid var(--bdr)}
+.sb-logo-mark{font-size:14px;font-weight:500;color:var(--acc);letter-spacing:-0.3px}
+.sb-logo-sub{font-size:10px;color:var(--txt3);margin-top:2px}
+.sb-nav{padding:8px 0;flex:1;overflow-y:auto}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;color:var(--txt2);border-left:2px solid transparent;transition:all .15s;font-size:12.5px;user-select:none}
+.sb-item:hover{color:var(--txt);background:rgba(255,255,255,0.04)}
+.sb-item.active{color:var(--acc);background:var(--acc-dim2);border-left-color:var(--acc)}
+.sb-item i{font-size:15px;flex-shrink:0}
+.sb-divider{height:0.5px;background:var(--bdr);margin:6px 0}
+.sb-footer{padding:12px 18px;border-top:0.5px solid var(--bdr)}
+.topbar{height:52px;background:var(--bg2);border-bottom:0.5px solid var(--bdr);display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.tb-logo{font-size:14px;font-weight:500;color:var(--acc);white-space:nowrap;flex-shrink:0}
+.tb-desktop{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.tb-pills{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+.tb-pill{display:flex;align-items:center;gap:5px;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:20px;padding:4px 10px;font-size:11px;color:var(--txt2)}
+.tb-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.tb-dot.warn{background:var(--orange)}
+.tb-bell{position:relative;cursor:pointer;color:var(--txt2)}
+.tb-badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:9px;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.tb-avatar{width:30px;height:30px;border-radius:50%;background:var(--acc-dim);border:1.5px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--acc);font-weight:500}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.content{flex:1;overflow-y:auto;padding:20px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.statusbar{height:34px;background:var(--bg2);border-top:0.5px solid var(--bdr);display:flex;align-items:center;padding:0 20px;gap:20px;flex-shrink:0}
+.sb-stat{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--txt2)}
+.sb-stat span.v{color:var(--txt)}
+.sb-stat .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+
+/* Layout helpers */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:16px}
+.card-title{font-size:10px;font-weight:500;color:var(--txt3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px}
+.field-group{margin-bottom:12px}
+.form-label{font-size:11.5px;color:var(--txt2);margin-bottom:5px;display:block}
+.form-textarea{width:100%;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:10px;color:var(--txt);font-size:12.5px;font-family:var(--font-sans);resize:none;outline:none;line-height:1.5}
+.form-textarea:focus{border-color:var(--acc)}
+.form-input{width:100%;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:8px 10px;color:var(--txt);font-size:12.5px;font-family:var(--font-sans);outline:none}
+.form-input:focus{border-color:var(--acc)}
+.input-row{display:flex;gap:7px}
+
+/* Buttons */
+.btn{border:0.5px solid var(--bdr2);background:var(--bg3);color:var(--txt);border-radius:var(--r8);padding:6px 12px;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .12s;font-family:var(--font-sans)}
+.btn:hover{background:var(--bg4)}
+.btn:disabled{opacity:0.45;pointer-events:none}
+.btn-primary{background:var(--acc);color:#0F1117;border-color:transparent;font-weight:600}
+.btn-primary:hover{background:var(--acc2)}
+.btn-danger{background:rgba(255,90,90,0.1);color:var(--red);border-color:rgba(255,90,90,0.2)}
+.btn-full{width:100%;justify-content:center;padding:10px}
+
+/* Spinner (used in btn innerHTML) */
+.spinner{width:14px;height:14px;border:2px solid rgba(0,0,0,0.2);border-top-color:currentColor;border-radius:50%;animation:spin .65s linear infinite;display:inline-block;flex-shrink:0}
+.btn-primary .spinner{border:2px solid rgba(0,0,0,0.2);border-top-color:#0F1117}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Subject/meta cards */
+.subject-card{background:var(--bg3);border-radius:var(--r8);padding:10px 12px;margin-bottom:8px}
+.subj-label{font-size:10px;color:var(--txt3);margin-bottom:3px;text-transform:uppercase;letter-spacing:0.5px}
+.subj-val{font-size:12.5px;color:var(--txt)}
+
+/* Result meta rows (used by images.js innerHTML) */
+.meta-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--bdr);font-size:12px}
+.meta-row:last-child{border:none}
+.meta-label,.meta-key{color:var(--txt3)}
+.meta-value,.meta-val{color:var(--txt);font-weight:500}
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;background:var(--acc-dim);color:var(--acc);border:0.5px solid rgba(200,255,87,0.25)}
+
+/* QA badge */
+.qa-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(74,222,128,0.1);color:var(--green);border:0.5px solid rgba(74,222,128,0.25);border-radius:20px;padding:5px 12px;font-size:11.5px;margin-bottom:10px}
+
+/* CDN URL row */
+.cdn-row{display:flex;align-items:center;gap:7px;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:7px 10px;margin-bottom:10px}
+.cdn-url{font-family:var(--font-mono);font-size:10px;color:var(--txt2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Email preview iframe */
+.email-preview-wrap{background:#f5f5f5;border-radius:var(--r8);overflow:hidden;margin-bottom:10px}
+.email-preview-wrap iframe{width:100%;height:220px;border:none;display:block}
+
+/* Banner preview */
+.banner-img{width:100%;border-radius:var(--r8);display:block;margin-bottom:10px}
+
+/* Template picker (populated by images.js) */
+#template-picker{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px;max-height:180px;overflow-y:auto}
+.tpl-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.tpl-auto{width:100%;height:32px;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);display:flex;align-items:center;justify-content:center;gap:4px;color:var(--txt2);font-size:10px;transition:all .12s}
+.tpl-auto.active{border-color:var(--acc);background:var(--acc-dim);color:var(--acc)}
+.tpl-thumb{width:100%;height:32px;border-radius:var(--r8);overflow:hidden;border:0.5px solid var(--bdr2);transition:border-color .12s}
+.tpl-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tpl-thumb.active{border-color:var(--acc)}
+.tpl-label{font-size:9px;color:var(--txt3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.tpl-label.active{color:var(--acc)}
+
+/* File drop (articles) */
+.file-drop{border:1.5px dashed var(--bdr2);border-radius:var(--r12);padding:32px 20px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:12px;background:var(--bg2)}
+.file-drop:hover,.file-drop.has-file{border-color:var(--acc)}
+
+/* Articles queue */
+.aq-item{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px 16px;margin-bottom:10px}
+.aq-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.aq-name{font-size:13px;font-weight:500;color:var(--txt);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aq-status{font-size:12px;font-weight:500;white-space:nowrap}
+.aq-preview{font-size:11px;color:var(--txt2);display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.aq-prev-row b{color:var(--txt)}
+.aq-log{font-size:10px;color:var(--txt2);background:var(--bg3);border-radius:var(--r8);padding:6px 8px;margin-top:6px;display:flex;flex-direction:column;gap:1px;max-height:80px;overflow-y:auto;font-family:var(--font-mono)}
+.aq-error{font-size:11px;color:var(--red);margin-top:6px;background:rgba(255,90,90,0.08);border-radius:var(--r8);padding:6px 8px}
+.aq-link{display:inline-block;margin-top:6px;font-size:12px;color:var(--acc);font-weight:500;text-decoration:none}
+
+/* Empty state panels */
+.empty-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 20px;text-align:center;background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12)}
+.empty-panel i{font-size:40px;color:var(--txt3);margin-bottom:12px}
+.empty-panel p{font-size:12.5px;color:var(--txt3);line-height:1.6}
+
+/* Command center (home) */
+.stat-pills{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.stat-pill{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.stat-pill-n{font-size:20px;font-weight:500;color:var(--txt)}
+.stat-pill-l{font-size:11px;color:var(--txt2)}
+.task-list{display:flex;flex-direction:column;gap:10px}
+.task-card{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px 16px;border-left:3px solid var(--bdr2);cursor:grab}
+.task-card.priority{border-left-color:var(--acc)}
+.task-card.inprog{border-left-color:var(--blue)}
+.task-card.done{border-left-color:var(--green)}
+.task-card.analyzing{border-left-color:var(--txt3);opacity:0.75}
+.task-card.dragging{border-color:var(--acc);background:var(--bg3);transform:rotate(1.5deg);opacity:0.88}
+.drop-indicator{height:2px;background:var(--acc);border-radius:1px;margin:2px 0}
+.task-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.task-num{font-size:11px;color:var(--txt3);font-weight:500}
+.task-badge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500}
+.badge-letter{background:rgba(200,255,87,0.1);color:var(--acc);border:0.5px solid rgba(200,255,87,0.25)}
+.badge-banner{background:rgba(96,165,250,0.12);color:var(--blue);border:0.5px solid rgba(96,165,250,0.25)}
+.badge-article{background:rgba(167,139,250,0.12);color:var(--purple);border:0.5px solid rgba(167,139,250,0.25)}
+.badge-unknown{background:var(--bg4);color:var(--txt2);border:0.5px solid var(--bdr2)}
+.task-source{font-size:11px;color:var(--txt3);margin-left:auto;display:flex;align-items:center;gap:4px}
+.task-title{font-size:13.5px;font-weight:500;color:var(--txt);margin-bottom:8px}
+.tz-preview{background:var(--bg3);border-radius:var(--r8);padding:9px 11px;margin-bottom:10px;font-size:11.5px;color:var(--txt2);display:grid;grid-template-columns:1fr 1fr;gap:3px 16px}
+.tz-row{display:flex;gap:5px}
+.tz-key{color:var(--txt3)}
+.tz-val{color:var(--txt)}
+.task-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--txt2);margin-bottom:8px}
+.spin{animation:spin 1.2s linear infinite;display:inline-block}
+.progress-wrap{height:4px;background:var(--bg4);border-radius:2px;margin-bottom:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px}
+.task-actions{display:flex;gap:7px;flex-wrap:wrap}
+.task-meta{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.task-prio-sel{background:var(--bg3);border:0.5px solid var(--bdr2);color:var(--txt2);border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;transition:all .15s}
+.task-prio-sel:hover{border-color:var(--acc);color:var(--txt)}
+.task-prio-sel.prio-high{color:var(--red);background:rgba(255,90,90,0.08);border-color:rgba(255,90,90,0.25)}
+.task-prio-sel.prio-low{color:var(--blue);background:rgba(96,165,250,0.08);border-color:rgba(96,165,250,0.25)}
+.task-deadline{display:flex;align-items:center;gap:6px}
+.task-date-inp{background:var(--bg3);border:0.5px solid var(--bdr2);color:var(--txt2);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;outline:none;font-family:var(--font-sans);color-scheme:dark;transition:border-color .15s}
+.task-date-inp:hover,.task-date-inp:focus{border-color:var(--acc)}
+.dl-badge{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;white-space:nowrap}
+.dl-overdue{background:rgba(255,90,90,0.15);color:var(--red)}
+.dl-today{background:rgba(255,140,66,0.15);color:var(--orange)}
+.dl-soon{background:rgba(253,189,64,0.12);color:#FDBD40}
+.dl-ok{background:rgba(74,222,128,0.1);color:var(--green)}
+.status-sel{background:transparent;border:0.5px solid var(--bdr2);border-radius:20px;padding:3px 10px 3px 8px;font-size:11.5px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;transition:all .15s;font-family:var(--font-sans)}
+.status-sel:hover{border-color:var(--bdr2);opacity:0.9}
+.ss-analyzing{color:var(--txt3);background:rgba(255,255,255,0.04);border-color:var(--bdr)}
+.ss-pending{color:var(--acc);background:var(--acc-dim);border-color:rgba(200,255,87,0.2)}
+.ss-inprog{color:var(--blue);background:rgba(96,165,250,0.1);border-color:rgba(96,165,250,0.2)}
+.ss-done{color:var(--green);background:rgba(74,222,128,0.1);border-color:rgba(74,222,128,0.2)}
+.ss-error{color:var(--red);background:rgba(255,90,90,0.1);border-color:rgba(255,90,90,0.2)}
+
+/* Monitor */
+.mon-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.mon-card{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px}
+.mon-card-title{font-size:11px;font-weight:500;color:var(--txt2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.mon-big{font-size:22px;font-weight:500;color:var(--txt);margin-bottom:4px}
+.mon-sub{font-size:11px;color:var(--txt3)}
+.mon-bar-wrap{height:5px;background:var(--bg4);border-radius:2px;margin:8px 0;overflow:hidden}
+.mon-bar-fill{height:100%;border-radius:2px}
+.mon-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--bdr);font-size:12px}
+.mon-row:last-child{border:none}
+.mon-key{color:var(--txt3)}
+.mon-val{color:var(--txt);font-weight:500}
+.sparkline-section{display:flex;gap:14px;margin-top:10px}
+.sparkline-col{flex:1}
+.sparkline-label{font-size:10px;color:var(--txt3);margin-bottom:5px}
+.sparkline-bars{display:flex;align-items:flex-end;gap:3px;height:32px}
+.sparkline-bar{flex:1;border-radius:2px 2px 0 0}
+.act-chart{display:flex;align-items:flex-end;gap:10px;height:72px;margin-bottom:8px}
+.sec-label{font-size:10px;font-weight:500;color:var(--txt3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px}
+.notif-feed{display:flex;flex-direction:column;gap:8px}
+.notif{display:flex;align-items:center;gap:10px;background:var(--bg2);border:0.5px solid var(--bdr);border-radius:8px;padding:10px 12px;font-size:12px}
+.ndot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.notif-time{color:var(--txt3);flex-shrink:0}
+
+/* Agent/chat */
+.agent-card{background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.agent-avi{width:42px;height:42px;border-radius:var(--r8);background:var(--acc-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.agent-name{font-size:14px;font-weight:500;color:var(--txt);margin-bottom:2px}
+.agent-model{font-size:11px;color:var(--txt3)}
+.agent-status-pill{margin-left:auto;background:rgba(74,222,128,0.1);color:var(--green);border:0.5px solid rgba(74,222,128,0.25);border-radius:20px;padding:3px 10px;font-size:11px;display:flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0}
+.chat-wrap{background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px;margin-bottom:12px;max-height:320px;overflow-y:auto}
+.chat-bubble-user{background:var(--acc-dim);border:0.5px solid rgba(200,255,87,0.2);border-radius:12px;border-bottom-right-radius:3px;padding:10px 14px;max-width:70%;font-size:12.5px;color:var(--txt);margin-left:auto;margin-bottom:10px}
+.chat-bubble-ai{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:12px;border-bottom-left-radius:3px;padding:10px 14px;font-size:12.5px;color:var(--txt);margin-bottom:6px}
+.chat-input-row{display:flex;gap:8px;margin-top:10px}
+.chat-toolbar{display:flex;gap:8px;margin-bottom:8px}
+
+/* QA report */
+.qa-report{background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:13px;margin-bottom:10px}
+.qa-report-title{font-size:12px;font-weight:500;color:var(--txt);margin-bottom:10px;padding-bottom:8px;border-bottom:0.5px solid var(--bdr)}
+.qa-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-bottom:0.5px solid var(--bdr)}
+.qa-row:last-child{border:none}
+.qa-row.ok{color:var(--green)}
+.qa-row.warn-qa{color:var(--orange)}
+.qa-verdict{margin-top:10px;padding:8px 10px;background:rgba(255,140,66,0.08);border:0.5px solid rgba(255,140,66,0.2);border-radius:var(--r8);font-size:12px;font-weight:500;color:var(--orange)}
+
+/* History */
+.hist-filter{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.hist-input{flex:1;min-width:100px;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:7px 10px;color:var(--txt);font-size:12px;outline:none;font-family:var(--font-sans)}
+.hist-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.hist-table th{text-align:left;color:var(--txt3);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 10px;border-bottom:0.5px solid var(--bdr2)}
+.hist-table td{padding:9px 10px;border-bottom:0.5px solid var(--bdr);color:var(--txt);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-table tr:last-child td{border:none}
+.hist-table tr:hover td{background:var(--bg3)}
+.hist-icon{width:30px;height:30px;border-radius:var(--r8);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.status-sent{color:var(--green);background:rgba(74,222,128,0.1);border-radius:20px;padding:2px 9px;font-size:11px;border:0.5px solid rgba(74,222,128,0.2)}
+.status-draft{color:var(--blue);background:rgba(96,165,250,0.1);border-radius:20px;padding:2px 9px;font-size:11px;border:0.5px solid rgba(96,165,250,0.2)}
+.status-archive{color:var(--txt3);background:var(--bg3);border-radius:20px;padding:2px 9px;font-size:11px;border:0.5px solid var(--bdr)}
+
+/* Settings */
+.sett-section{margin-bottom:22px}
+.sett-title{font-size:12px;font-weight:500;color:var(--txt);margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid var(--bdr);display:flex;align-items:center;gap:7px}
+.sett-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.sett-key{font-size:12px;color:var(--txt2);width:180px;flex-shrink:0}
+.sett-input-wrap{flex:1;position:relative}
+.sett-input{width:100%;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:7px 32px 7px 10px;color:var(--txt);font-size:12px;font-family:var(--font-mono);outline:none}
+.sett-input:focus{border-color:var(--acc)}
+.sett-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--txt3);cursor:pointer;font-size:14px}
+.sett-select{width:100%;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:7px 10px;color:var(--txt);font-size:12px;outline:none;font-family:var(--font-sans)}
+.sett-number{background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:7px 10px;color:var(--txt);font-size:12px;width:80px;outline:none;font-family:var(--font-sans)}
+.toggle{width:36px;height:20px;border-radius:10px;background:var(--acc);border:none;cursor:pointer;position:relative;flex-shrink:0}
+.toggle::after{content:'';position:absolute;width:14px;height:14px;background:#0F1117;border-radius:50%;top:3px;right:3px}
+
+/* Telegram */
+.tg-header{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:0.5px solid var(--bdr);margin-bottom:14px}
+.tg-avi{width:36px;height:36px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center}
+.tg-name{font-size:13px;font-weight:500;color:var(--txt)}
+.tg-status{font-size:11px;color:var(--green)}
+.bubble-in{background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:12px;border-bottom-left-radius:3px;padding:10px 14px;max-width:80%;font-size:13px;color:var(--txt);align-self:flex-start}
+.bubble-time{font-size:10px;color:var(--txt3);margin-top:3px;padding-left:2px}
+.tz-card-tg{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:13px;border-left:3px solid var(--acc)}
+.tz-card-header{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.tz-badge{background:var(--acc-dim);color:var(--acc);font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;border:0.5px solid rgba(200,255,87,0.3)}
+.tz-note{font-size:11.5px;color:var(--txt3);margin-top:9px;padding-top:9px;border-top:0.5px solid var(--bdr)}
+
+/* Toast */
+.toast{position:fixed;bottom:50px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--bg4);color:var(--txt);border:0.5px solid var(--bdr2);padding:10px 18px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;z-index:1000}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* WIP - заглушки */
+.wip-banner{background:rgba(255,140,66,0.08);border:0.5px solid rgba(255,140,66,0.25);border-radius:var(--r8);padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--orange)}
+.rem-card{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:14px 16px;margin-bottom:10px;transition:opacity .2s}
+.rem-card-done{opacity:.55}
+.rem-card-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.rem-text{flex:1;font-size:13px;font-weight:600;color:var(--txt1);line-height:1.4}
+.rem-del-btn{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:14px;padding:0 2px;flex-shrink:0;line-height:1}
+.rem-del-btn:hover{color:var(--red)}
+.rem-dt{font-size:12px;color:var(--acc);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.rem-slots-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.rem-slot{font-size:11px;padding:2px 7px;border-radius:4px;font-weight:500}
+.rem-slot-pending{background:var(--bg3);color:var(--txt3)}
+.rem-slot-sent{background:rgba(52,199,89,0.15);color:var(--green)}
+.rem-slot-skip{background:rgba(255,149,0,0.12);color:var(--orange)}
+.rem-meta{font-size:11px;color:var(--txt3)}
+.efir-day-btn{flex:1;justify-content:center;font-size:13px;opacity:.55}
+.efir-day-btn.active{background:var(--acc);color:#171717;opacity:1;border-color:var(--acc)}
+.wip-badge{font-size:9px;font-weight:600;background:rgba(255,140,66,0.12);color:var(--orange);border:0.5px solid rgba(255,140,66,0.3);border-radius:20px;padding:1px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+
+/* ── Pipeline log (AI tab) ──────────────────────────────────────── */
+.pipeline-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;max-height:480px;overflow-y:auto}
+.pipeline-task{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);overflow:hidden}
+.pipeline-header{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;user-select:none;transition:background .12s}
+.pipeline-header:hover{background:var(--bg3)}
+.pipeline-num{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.pn-banner{background:rgba(96,165,250,0.12);color:var(--blue);border:0.5px solid rgba(96,165,250,0.25)}
+.pn-letter{background:rgba(200,255,87,0.1);color:var(--acc);border:0.5px solid rgba(200,255,87,0.25)}
+.pn-article{background:rgba(167,139,250,0.12);color:var(--purple);border:0.5px solid rgba(167,139,250,0.25)}
+.pn-task{background:var(--bg4);color:var(--txt2);border:0.5px solid var(--bdr2)}
+.pipeline-title{font-size:12.5px;color:var(--txt);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pipeline-ts{font-size:10px;color:var(--txt3);flex-shrink:0}
+.pipeline-status{font-size:11px;flex-shrink:0}
+.pipeline-chevron{font-size:13px;color:var(--txt3);transition:transform .2s;flex-shrink:0}
+.pipeline-chevron.open{transform:rotate(180deg)}
+.pipeline-steps{padding:0 14px 12px;border-top:0.5px solid var(--bdr);background:var(--bg3);max-height:320px;overflow-y:auto}
+.pipeline-step{display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:11.5px;border-bottom:0.5px solid var(--bdr);line-height:1.4}
+.pipeline-step:last-child{border:none}
+.ps-ts{font-size:10px;color:var(--txt3);white-space:nowrap;flex-shrink:0;padding-top:1px}
+.ps-msg{color:var(--txt2);flex:1;word-break:break-word}
+.ps-msg.ok{color:var(--green)}
+.ps-msg.error{color:var(--red)}
+.ps-msg.warn{color:var(--orange)}
+
+/* ── Tester tab redesign ─────────────────────────────────────────── */
+.tester-wrap{display:flex;flex-direction:column;gap:10px}
+.tester-task{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);overflow:hidden}
+.tester-task-header{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--bg3);cursor:pointer;user-select:none}
+.tester-task-header:hover{background:var(--bg4,var(--bg3))}
+.tester-task-num{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.tester-task-title{font-size:12px;color:var(--txt);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tester-task-ts{font-size:10px;color:var(--txt3);flex-shrink:0}
+.tester-checks{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.tester-check{background:var(--bg3);border-radius:var(--r8);padding:10px 12px;border:0.5px solid var(--bdr)}
+.tester-check-header{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px}
+.tch-type{font-weight:500;color:var(--txt)}
+.tch-attempt{font-size:10px;color:var(--txt3)}
+.tch-result{margin-left:auto;font-size:11.5px;font-weight:500}
+.tch-result.ok{color:var(--green)}
+.tch-result.fail{color:var(--red)}
+.tch-result.forced{color:var(--orange)}
+.tch-result.checking{color:var(--txt3)}
+.tester-issues{margin-top:6px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.tester-issues li{font-size:11px;color:var(--red);display:flex;gap:6px;align-items:flex-start}
+.tester-issues li::before{content:'•';flex-shrink:0}
+
+/* ── Tester feedback chat ────────────────────────────────────────── */
+.tester-feedback-box{background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:12px 14px;margin-bottom:10px}
+.tester-feedback-label{font-size:11px;color:var(--txt3);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.tester-feedback-row{display:flex;gap:8px}
+.tester-fb-input{flex:1;background:var(--bg3);border:0.5px solid var(--bdr2);border-radius:var(--r8);padding:8px 12px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font)}
+.tester-fb-input:focus{border-color:var(--purple)}
+.tester-fb-btn{background:rgba(167,139,250,0.15);border:0.5px solid rgba(167,139,250,0.3);color:var(--purple);border-radius:var(--r8);padding:0 14px;cursor:pointer;font-size:14px;transition:background .15s}
+.tester-fb-btn:hover{background:rgba(167,139,250,0.28)}
+.tester-fb-sent{margin-top:8px;font-size:11px;color:var(--green);display:flex;align-items:center;gap:5px}
+
+/* Log lines (articles progress) */
+.log-wrap{background:var(--bg3);border-radius:var(--r8);padding:10px 12px;font-family:var(--font-mono);font-size:11px;margin-bottom:12px}
+.log-line{color:var(--txt2);padding:2px 0;display:flex;align-items:center;gap:7px}
+.log-line.done{color:var(--green)}
+.log-line.active-log{color:var(--orange)}
+.log-line.wait{color:var(--txt3)}
+
+/* ── Mobile ──────────────────────────────────────────────────────── */
+.sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99;opacity:0;pointer-events:none;transition:opacity .25s}
+.sb-overlay.show{opacity:1;pointer-events:all}
+.tb-hamburger{display:none;background:none;border:none;color:var(--txt2);cursor:pointer;padding:4px;line-height:0;flex-shrink:0}
+
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-224px;top:0;height:100%;z-index:100;transition:left .25s cubic-bezier(.4,0,.2,1);box-shadow:none}
+  .sidebar.open{left:0;box-shadow:4px 0 32px rgba(0,0,0,0.5)}
+  .sb-overlay{display:block}
+  .tb-hamburger{display:flex;flex-shrink:0}
+  .tb-desktop{display:none}
+  .topbar{padding:0 12px;gap:8px}
+  .content{padding:12px}
+  .two-col{grid-template-columns:1fr}
+  .mon-grid{grid-template-columns:1fr}
+  .mon-card[style*="grid-column"]{grid-column:auto!important}
+  .hist-filter{flex-wrap:wrap;gap:6px}
+  .hist-input{min-width:0}
+  .statusbar{padding:0 12px;gap:10px;overflow-x:auto;font-size:10px}
+  .task-actions{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div id="sb-overlay" class="sb-overlay" onclick="closeSidebar()"></div>
+<div class="dash">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-mark">ACME AI</div>
+      <div class="sb-logo-sub">Automation Hub v3.0</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-item active" onclick="nav('home',this)"><i class="ti ti-home"></i>Главная</div>
+      <div class="sb-item" onclick="nav('letters',this)"><i class="ti ti-mail"></i>Письма</div>
+      <div class="sb-item" onclick="nav('banners',this)"><i class="ti ti-photo"></i>Баннеры</div>
+      <div class="sb-item" onclick="nav('articles',this)"><i class="ti ti-file-text"></i>Статьи</div>
+      <div class="sb-item" onclick="nav('telegram',this)"><i class="ti ti-brand-telegram"></i>Telegram</div>
+      <div class="sb-divider"></div>
+      <div class="sb-item" onclick="nav('ai',this)"><i class="ti ti-brain"></i>Главный ИИ</div>
+      <div class="sb-item" onclick="nav('tester',this)"><i class="ti ti-flask"></i>Тестировщик</div>
+      <div class="sb-divider"></div>
+      <div class="sb-item" onclick="nav('history',this)"><i class="ti ti-history"></i>История</div>
+      <div class="sb-item" onclick="nav('monitor',this)"><i class="ti ti-activity"></i>Мониторинг</div>
+      <div class="sb-item" onclick="nav('reminders',this)"><i class="ti ti-bell-ringing"></i>Напоминания</div>
+      <div class="sb-item" onclick="nav('settings',this)"><i class="ti ti-settings"></i>Настройки</div>
+    </nav>
+    <div class="sb-footer">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:26px;height:26px;border-radius:50%;background:var(--acc-dim);border:1.5px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--acc);font-weight:500">ВЛ</div>
+        <div><div style="font-size:12px;color:var(--txt)">автор</div><div style="font-size:10px;color:var(--txt3)">Менеджер</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <button class="tb-hamburger" onclick="toggleSidebar()"><i class="ti ti-menu-2" style="font-size:20px"></i></button>
+      <div class="tb-logo">ACME AI</div>
+      <div class="tb-desktop">
+        <div id="tb-commit" style="font-family:var(--font-mono);font-size:10px;color:var(--txt3);background:var(--bg3);border:0.5px solid var(--bdr);border-radius:6px;padding:3px 8px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px" title="">…</div>
+        <div class="tb-pills">
+          <div class="tb-pill"><span class="tb-dot" id="pill-openai" style="background:var(--txt3)"></span>OpenAI</div>
+          <div class="tb-pill"><span class="tb-dot" id="pill-sendsay" style="background:var(--txt3)"></span>Sendsay</div>
+          <div class="tb-pill"><span class="tb-dot" id="pill-tg" style="background:var(--txt3)"></span>TG Bot</div>
+        </div>
+      </div>
+      <div class="tb-bell" style="margin-left:auto"><i class="ti ti-bell" style="font-size:18px"></i><div class="tb-badge">2</div></div>
+      <div class="tb-avatar">ВЛ</div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══════════════════════════════════════════════
+           TAB: ГЛАВНАЯ - COMMAND CENTER
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel active" id="tab-home">
+        <div class="stat-pills">
+          <div class="stat-pill"><i class="ti ti-clipboard-list" style="font-size:18px;color:var(--acc)"></i><div><div class="stat-pill-n" id="cnt-new">0</div><div class="stat-pill-l">Новых</div></div></div>
+          <div class="stat-pill"><i class="ti ti-loader-2" style="font-size:18px;color:var(--blue)"></i><div><div class="stat-pill-n" id="cnt-inprog">0</div><div class="stat-pill-l">В работе</div></div></div>
+          <div class="stat-pill"><i class="ti ti-circle-check" style="font-size:18px;color:var(--green)"></i><div><div class="stat-pill-n" id="cnt-done">0</div><div class="stat-pill-l">Готовых</div></div></div>
+          <div style="margin-left:auto;font-size:11.5px;color:var(--txt3);display:flex;align-items:center;gap:6px"><i class="ti ti-arrows-up-down" style="font-size:14px"></i>Перетащите для приоритета</div>
+        </div>
+        <div class="task-list" id="task-list">
+          <div class="empty-panel" id="tasks-empty" style="border-style:dashed">
+            <i class="ti ti-clipboard-list"></i>
+            <p>Задач пока нет.<br>Они будут появляться здесь из Telegram.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: ПИСЬМА
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-letters">
+        <div class="two-col">
+          <!-- Input -->
+          <div class="card">
+            <div class="card-title">Входные данные</div>
+            <div class="field-group">
+              <label class="form-label">Текст письма</label>
+              <textarea class="form-textarea" id="letter-text-email" rows="9" placeholder="Вставьте текст письма…"></textarea>
+            </div>
+            <div class="field-group">
+              <label class="form-label">URL баннера <span style="color:var(--txt3)">(необязательно)</span></label>
+              <div class="input-row">
+                <input class="form-input" id="letter-banner-url" type="url" placeholder="https://eimage.sendsay.ru/…">
+                <button class="btn" id="sendsay-upload-btn" onclick="document.getElementById('sendsay-file-input').click()" title="Загрузить в Sendsay">
+                  <i class="ti ti-upload" style="font-size:13px"></i>
+                </button>
+                <input type="file" id="sendsay-file-input" accept="image/*" style="display:none" onchange="uploadBannerToSendsay(this)">
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" id="layout-btn" onclick="layoutLetter()">
+              Сверстать письмо <i class="ti ti-arrow-right" style="font-size:13px"></i>
+            </button>
+          </div>
+          <!-- Result -->
+          <div>
+            <div id="letter-empty-state" class="empty-panel">
+              <i class="ti ti-mail"></i>
+              <p>Вставьте текст письма<br>и нажмите «Сверстать»</p>
+            </div>
+            <div class="card" id="letter-result-card" style="display:none">
+              <div class="card-title">Результат</div>
+              <div class="subject-card">
+                <div class="subj-label">Тема письма</div>
+                <div class="subj-val" id="letter-subject"></div>
+              </div>
+              <div class="subject-card">
+                <div class="subj-label">Прехедер</div>
+                <div class="subj-val" id="letter-preheader" style="color:var(--txt2);font-weight:400"></div>
+              </div>
+              <div class="email-preview-wrap">
+                <iframe id="letter-preview" sandbox="allow-same-origin"></iframe>
+              </div>
+              <div class="qa-badge"><i class="ti ti-shield-check" style="font-size:13px"></i>QA пройден - 2 линии проверки</div>
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <button class="btn" onclick="copyLetterHtml()" style="flex:1;justify-content:center">
+                  <i class="ti ti-copy" style="font-size:12px"></i>Скопировать HTML
+                </button>
+                <button class="btn" onclick="downloadLetterHtml()" style="flex:1;justify-content:center">
+                  <i class="ti ti-download" style="font-size:12px"></i>Скачать .html
+                </button>
+              </div>
+              <button class="btn btn-primary btn-full" id="sendsay-draft-btn" onclick="loadDraftToSendsay()">
+                <i class="ti ti-cloud-upload" style="font-size:12px"></i>Создать черновик в Sendsay
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: БАННЕРЫ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-banners">
+        <div class="two-col">
+          <!-- Input -->
+          <div class="card">
+            <div class="card-title">Шаблон</div>
+            <div id="template-picker"></div>
+            <div class="card-title" style="margin-top:4px">Текст письма</div>
+            <div class="field-group">
+              <textarea class="form-textarea" id="letter-text" rows="7" placeholder="Вставьте текст письма - AI подберёт заголовок и подпись…"></textarea>
+            </div>
+            <button class="btn btn-primary btn-full" id="generate-btn" onclick="generateBanner()">
+              <i class="ti ti-sparkles" style="font-size:13px"></i>Сгенерировать баннер
+            </button>
+          </div>
+          <!-- Result -->
+          <div>
+            <div id="banner-empty-state" class="empty-panel">
+              <i class="ti ti-photo"></i>
+              <p>Выберите шаблон и вставьте<br>текст письма, затем нажмите<br>«Сгенерировать баннер»</p>
+            </div>
+            <div class="card" id="result-card" style="display:none">
+              <div class="card-title">Результат</div>
+              <img class="banner-img" id="result-img" src="" alt="Баннер">
+              <div id="result-meta"></div>
+              <div class="cdn-row" id="sendsay-url-block" style="display:none">
+                <i class="ti ti-link" style="font-size:13px;color:var(--txt3);flex-shrink:0"></i>
+                <span class="cdn-url" id="sendsay-cdn-url"></span>
+                <button class="btn" onclick="copySendsayUrl()" style="padding:4px 8px" title="Скопировать">
+                  <i class="ti ti-copy" style="font-size:12px"></i>
+                </button>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn" onclick="downloadBanner()" style="flex:1;justify-content:center">
+                  <i class="ti ti-download" style="font-size:12px"></i>Скачать PNG
+                </button>
+                <button class="btn btn-primary" id="upload-sendsay-btn" onclick="uploadGeneratedBannerToSendsay()" style="flex:1;justify-content:center">
+                  <i class="ti ti-cloud-upload" style="font-size:12px"></i>В Sendsay ↑
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Баннер эфира -->
+        <div class="card" style="margin-top:16px">
+          <div class="card-title" style="margin-bottom:14px">
+            <i class="ti ti-broadcast" style="font-size:14px;color:var(--acc)"></i>
+            Баннер эфира
+          </div>
+          <div class="two-col" style="align-items:start">
+            <div>
+              <div class="field-group">
+                <label class="field-label">Дата</label>
+                <input class="form-input" id="efir-date" type="date">
+              </div>
+              <div class="field-group" style="margin-top:12px">
+                <label class="field-label">Время (МСК)</label>
+                <input class="form-input" id="efir-time" type="text" placeholder="18:00" maxlength="5">
+              </div>
+              <div class="field-group" style="margin-top:12px">
+                <label class="field-label">Когда</label>
+                <div style="display:flex;gap:8px">
+                  <button class="btn efir-day-btn active" id="efir-day-zavtra" onclick="selectEfirDay('Завтра', this)">Завтра</button>
+                  <button class="btn efir-day-btn" id="efir-day-segodnya" onclick="selectEfirDay('Сегодня', this)">Сегодня</button>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full" style="margin-top:14px" onclick="generateEfirBanner(this)">
+                <i class="ti ti-sparkles" style="font-size:13px"></i>Сгенерировать
+              </button>
+            </div>
+            <div>
+              <div id="efir-empty" class="empty-panel" style="min-height:150px">
+                <i class="ti ti-broadcast"></i>
+                <p>Введите дату и время<br>для баннера эфира</p>
+              </div>
+              <div id="efir-result" style="display:none">
+                <img class="banner-img" id="efir-img" src="" alt="Баннер эфира">
+                <div style="display:flex;gap:8px;margin-top:2px">
+                  <button class="btn" onclick="downloadEfirBanner()" style="flex:1;justify-content:center">
+                    <i class="ti ti-download" style="font-size:12px"></i>Скачать
+                  </button>
+                  <button class="btn btn-primary" id="efir-tg-btn" onclick="sendEfirToTelegram(this)" style="flex:1;justify-content:center">
+                    <i class="ti ti-brand-telegram" style="font-size:12px"></i>В Telegram
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: СТАТЬИ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-articles">
+        <div class="two-col">
+          <!-- Left: upload -->
+          <div>
+            <div class="file-drop" id="file-drop" onclick="document.getElementById('docx-input').click()">
+              <i class="ti ti-file-upload" style="font-size:32px;color:var(--acc);display:block;margin-bottom:10px"></i>
+              <div style="font-size:14px;color:var(--txt2)">Перетащите DOCX или нажмите</div>
+              <div style="font-size:11.5px;color:var(--txt3);margin-top:4px">Поддержка .docx · до 20 МБ · несколько файлов</div>
+            </div>
+            <input type="file" id="docx-input" accept=".docx" multiple style="display:none" onchange="onDocxSelected(this)">
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="articles-run-btn" onclick="runArticlesQueue()" disabled style="flex:1;justify-content:center;padding:10px">
+                <i class="ti ti-player-play" style="font-size:13px"></i>Запустить все
+              </button>
+              <button class="btn btn-danger" onclick="clearArticlesQueue()" style="padding:10px 14px" title="Очистить очередь">
+                <i class="ti ti-trash" style="font-size:14px"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Right: queue -->
+          <div>
+            <div id="articles-queue-empty" class="empty-panel" style="margin-bottom:0">
+              <i class="ti ti-file-text"></i>
+              <p>Добавьте DOCX файлы<br>для загрузки в CRM</p>
+            </div>
+            <div id="articles-queue"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: TELEGRAM
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-telegram">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500">
+            <i class="ti ti-brand-telegram" style="font-size:16px;color:var(--blue)"></i>
+            Входящие от бота
+          </div>
+          <span style="font-size:11px;color:var(--txt3)" id="tg-count">Нет сообщений</span>
+          <div style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn" onclick="tgFilter('all')" id="tgf-all" style="font-size:11px;background:var(--acc-dim);color:var(--acc)">Все</button>
+            <button class="btn" onclick="tgFilter('pending')" id="tgf-pending" style="font-size:11px">Очередь</button>
+            <button class="btn" onclick="tgFilter('done')" id="tgf-done" style="font-size:11px">Готово</button>
+          </div>
+        </div>
+        <div id="tg-feed" style="display:flex;flex-direction:column;gap:10px;max-width:680px"></div>
+        <div id="tg-empty" class="empty-panel" style="border-style:dashed;max-width:680px;display:none">
+          <i class="ti ti-brand-telegram" style="color:var(--blue)"></i>
+          <p>Задач пока нет.<br>Напишите боту в Telegram или перешлите сообщение из рабочего чата.</p>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: ГЛАВНЫЙ ИИ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-ai">
+        <div class="agent-card">
+          <div class="agent-avi"><i class="ti ti-brain" style="font-size:20px;color:var(--acc)"></i></div>
+          <div><div class="agent-name">Главный ИИ</div><div class="agent-model">Инициализирует задачи, координирует агентов</div></div>
+          <div class="agent-status-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block"></span>онлайн</div>
+        </div>
+        <div class="chat-input-row" style="margin-bottom:14px">
+          <textarea class="form-textarea" id="ai-input" rows="2" placeholder="Опишите задачу - баннер, письмо, статья…" style="flex:1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend()}"></textarea>
+          <button class="btn btn-primary" id="ai-send-btn" onclick="aiSend()" style="padding:0 16px;align-self:stretch">
+            <i class="ti ti-send" style="font-size:16px"></i>
+          </button>
+        </div>
+        <div id="pipeline-empty" style="font-size:12px;color:var(--txt3);text-align:center;padding:32px 0">
+          Задач пока нет - введите задачу выше или отправьте через Telegram
+        </div>
+        <div class="pipeline-wrap" id="pipeline-wrap"></div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: ТЕСТИРОВЩИК
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-tester">
+        <div class="agent-card">
+          <div class="agent-avi" style="background:rgba(167,139,250,0.12)"><i class="ti ti-flask" style="font-size:20px;color:var(--purple)"></i></div>
+          <div><div class="agent-name">Тестировщик</div><div class="agent-model">GPT-4o Vision - проверяет баннеры и письма автоматически</div></div>
+          <div class="agent-status-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block"></span>онлайн</div>
+        </div>
+        <!-- Чат обратной связи - работает во время активной генерации -->
+        <div class="tester-feedback-box">
+          <div class="tester-feedback-label"><i class="ti ti-message-circle" style="font-size:12px"></i> Комментарий тестировщику - подхватит на следующей попытке</div>
+          <div class="tester-feedback-row">
+            <input id="tester-fb-input" class="tester-fb-input" type="text" placeholder="Например: убери эмодзи из заголовка, сделай текст крупнее...">
+            <button class="tester-fb-btn" onclick="testerSendFeedback()"><i class="ti ti-send"></i></button>
+          </div>
+          <div id="tester-fb-sent" class="tester-fb-sent" style="display:none"></div>
+        </div>
+        <div id="tester-empty" style="font-size:12px;color:var(--txt3);text-align:center;padding:32px 0">
+          Проверок пока нет - запусти задачу через Главный ИИ
+        </div>
+        <div class="tester-wrap" id="tester-wrap"></div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: ИСТОРИЯ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-history">
+        <div class="hist-filter">
+          <button class="btn hist-type-btn active" data-type="" onclick="histSetType(this,'')">Все</button>
+          <button class="btn hist-type-btn" data-type="letter" onclick="histSetType(this,'letter')">Письма</button>
+          <button class="btn hist-type-btn" data-type="banner" onclick="histSetType(this,'banner')">Баннеры</button>
+          <button class="btn hist-type-btn" data-type="article" onclick="histSetType(this,'article')">Статьи</button>
+          <input class="hist-input" id="hist-search" placeholder="Поиск…" oninput="loadHistory()">
+          <input type="date" class="hist-input" id="hist-from" style="max-width:140px" oninput="loadHistory()">
+          <input type="date" class="hist-input" id="hist-to" style="max-width:140px" oninput="loadHistory()">
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="hist-table">
+            <colgroup><col style="width:40px"><col style="width:76px"><col><col style="width:96px"><col style="width:88px"><col style="width:80px"></colgroup>
+            <thead><tr><th></th><th>Тип</th><th>Название</th><th>Дата</th><th>Статус</th><th></th></tr></thead>
+            <tbody id="hist-tbody"><tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)">Загрузка…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: МОНИТОРИНГ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-monitor">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <span style="font-size:13px;font-weight:500;color:var(--txt2)">Статус системы</span>
+          <button class="btn" onclick="loadMonitor()" id="mon-refresh-btn"><i class="ti ti-refresh" style="font-size:12px"></i>Обновить</button>
+        </div>
+        <div class="mon-grid">
+          <div class="mon-card" id="mon-openai">
+            <div class="mon-card-title"><i class="ti ti-brain" style="font-size:14px;color:var(--acc)"></i>OpenAI API</div>
+            <div class="mon-big" id="mon-openai-remaining" style="color:var(--txt3)">-</div>
+            <div class="mon-sub" id="mon-openai-sub">Загрузка…</div>
+            <div class="mon-bar-wrap"><div class="mon-bar-fill" id="mon-openai-bar" style="width:0%"></div></div>
+          </div>
+          <div class="mon-card">
+            <div class="mon-card-title"><i class="ti ti-brand-telegram" style="font-size:14px;color:var(--blue)"></i>Telegram бот</div>
+            <div class="mon-row"><span class="mon-key">Статус</span><span id="mon-tg-status" style="font-weight:500;color:var(--txt3)">Загрузка…</span></div>
+            <div class="mon-row"><span class="mon-key">Имя бота</span><span class="mon-val" id="mon-tg-name">-</span></div>
+            <div class="mon-row"><span class="mon-key">Всего задач</span><span class="mon-val" id="mon-tg-total">-</span></div>
+          </div>
+          <div class="mon-card">
+            <div class="mon-card-title"><i class="ti ti-cpu" style="font-size:14px;color:var(--purple)"></i>Сервер</div>
+            <div class="mon-row"><span class="mon-key">CPU load</span><span class="mon-val" id="mon-cpu">-</span></div>
+            <div class="mon-row"><span class="mon-key">RAM</span><span class="mon-val" id="mon-ram">-</span></div>
+            <div class="mon-row"><span class="mon-key">Disk</span><span class="mon-val" id="mon-disk">-</span></div>
+            <div class="mon-row"><span class="mon-key">Uptime</span><span class="mon-val" id="mon-uptime">-</span></div>
+          </div>
+          <div class="mon-card">
+            <div class="mon-card-title"><i class="ti ti-chart-pie" style="font-size:14px;color:var(--acc)"></i>Задачи</div>
+            <div class="mon-row"><span class="mon-key">В работе</span><span class="mon-val" id="mon-act-active">-</span></div>
+            <div class="mon-row"><span class="mon-key">Выполнено</span><span class="mon-val" id="mon-act-done">-</span></div>
+            <div class="mon-row"><span class="mon-key">Письма</span><span class="mon-val" id="mon-act-letter">-</span></div>
+            <div class="mon-row"><span class="mon-key">Баннеры</span><span class="mon-val" id="mon-act-banner">-</span></div>
+            <div class="mon-row"><span class="mon-key">Статьи</span><span class="mon-val" id="mon-act-article">-</span></div>
+          </div>
+          <div class="mon-card" style="grid-column:1/-1">
+            <div class="mon-card-title"><i class="ti ti-chart-bar" style="font-size:14px;color:var(--acc)"></i>Активность за 7 дней</div>
+            <div class="act-chart" id="act-bars"></div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px" id="mon-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: НАПОМИНАНИЯ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-reminders">
+        <div style="max-width:660px">
+
+          <!-- Форма добавления -->
+          <div class="card" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+              <i class="ti ti-bell-plus" style="font-size:16px;color:var(--acc)"></i>
+              <span style="font-size:13px;font-weight:600">Новое напоминание</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <input class="sett-input" id="rem-form-text" type="text" placeholder="Текст напоминания…" style="width:100%;box-sizing:border-box">
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <input class="sett-input" id="rem-form-dt" type="datetime-local" style="flex:1;min-width:200px">
+                <button class="btn btn-primary" onclick="addReminderFromForm(this)" style="flex-shrink:0">
+                  <i class="ti ti-plus" style="font-size:12px"></i>Добавить
+                </button>
+              </div>
+              <div style="font-size:11px;color:var(--txt3)">Или напишите боту: <i>«напомни про встречу 25 мая в 14:00»</i></div>
+            </div>
+          </div>
+
+          <!-- Список напоминаний -->
+          <div style="font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:10px;display:flex;align-items:center;gap:6px">
+            <i class="ti ti-list" style="font-size:13px"></i>История напоминаний
+            <button class="btn" style="margin-left:auto;padding:4px 10px;font-size:11px" onclick="loadReminders()">
+              <i class="ti ti-refresh" style="font-size:11px"></i>Обновить
+            </button>
+          </div>
+          <div id="rem-list"></div>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════
+           TAB: НАСТРОЙКИ
+      ══════════════════════════════════════════════ -->
+      <div class="tab-panel" id="tab-settings">
+        <div style="max-width:580px">
+          <div class="sett-section">
+            <div class="sett-title"><i class="ti ti-key" style="font-size:14px;color:var(--acc)"></i>API ключи</div>
+            <div class="sett-row"><span class="sett-key">OpenAI</span><div class="sett-input-wrap"><input class="sett-input" id="sett-openai-key" type="password" placeholder="sk-proj-…"><span class="sett-eye" onclick="toggleEye(this)"><i class="ti ti-eye"></i></span></div></div>
+            <div class="sett-row"><span class="sett-key">Sendsay логин</span><div class="sett-input-wrap"><input class="sett-input" id="sett-sendsay-login" type="text" placeholder="login@example.com"></div></div>
+            <div class="sett-row"><span class="sett-key">Sendsay пароль</span><div class="sett-input-wrap"><input class="sett-input" id="sett-sendsay-pass" type="password" placeholder="••••••••"><span class="sett-eye" onclick="toggleEye(this)"><i class="ti ti-eye"></i></span></div></div>
+            <div class="sett-row"><span class="sett-key">Telegram Bot Token</span><div class="sett-input-wrap"><input class="sett-input" id="sett-tg-token" type="password" placeholder="7xxxxxxxxxx:AA…"><span class="sett-eye" onclick="toggleEye(this)"><i class="ti ti-eye"></i></span></div></div>
+          </div>
+          <div class="sett-section">
+            <div class="sett-title"><i class="ti ti-brain" style="font-size:14px;color:var(--purple)"></i>Модели</div>
+            <div class="sett-row"><span class="sett-key">Генерация (письма, баннеры)</span><select class="sett-select" id="sett-model-main"><option value="gpt-4o-mini">gpt-4o-mini (быстрый)</option><option value="gpt-4o">gpt-4o (мощный)</option><option value="gpt-4-turbo">gpt-4-turbo</option><option value="claude-sonnet-4-6">claude-sonnet-4-6</option></select></div>
+            <div class="sett-row"><span class="sett-key">Тестировщик<span class="wip-badge">скоро будет</span></span><select class="sett-select" disabled><option>gpt-4o</option><option>gpt-4-turbo</option><option>claude-sonnet-4-6</option></select></div>
+            <div class="sett-row"><span class="sett-key">QA агент</span><select class="sett-select" id="sett-model-qa"><option value="gpt-4o-mini">gpt-4o-mini (быстрый)</option><option value="gpt-4o">gpt-4o (мощный)</option></select></div>
+          </div>
+          <div class="sett-section">
+            <div class="sett-title"><i class="ti ti-bell" style="font-size:14px;color:var(--orange)"></i>Push-уведомления</div>
+            <div class="sett-row">
+              <span class="sett-key">Статус</span>
+              <span id="push-status-text" style="font-size:12px;color:var(--txt2)">Загрузка…</span>
+            </div>
+            <div class="sett-row" style="flex-direction:column;align-items:flex-start;gap:8px">
+              <button class="btn btn-primary" id="push-enable-btn" onclick="pushSubscribe()" style="display:none">
+                <i class="ti ti-bell" style="font-size:12px"></i>Включить уведомления
+              </button>
+              <button class="btn btn-danger" id="push-disable-btn" onclick="pushUnsubscribe()" style="display:none">
+                <i class="ti ti-bell-off" style="font-size:12px"></i>Отключить уведомления
+              </button>
+              <button class="btn" id="push-test-btn" onclick="pushTest()" style="display:none">
+                <i class="ti ti-send" style="font-size:12px"></i>Тест уведомления
+              </button>
+              <div style="font-size:11px;color:var(--txt3);line-height:1.5" id="push-hint"></div>
+            </div>
+          </div>
+          <div class="sett-section">
+            <div class="sett-title"><i class="ti ti-adjustments" style="font-size:14px;color:var(--blue)"></i>Лимиты генерации</div>
+            <div class="sett-row"><span class="sett-key">Макс. слов в заголовке баннера</span><input class="sett-number" id="sett-banner-title-words" type="number" value="6" min="1" max="10"></div>
+            <div class="sett-row"><span class="sett-key">Макс. слов в подписи баннера</span><input class="sett-number" id="sett-banner-sub-words" type="number" value="10" min="1" max="20"></div>
+            <div class="sett-row"><span class="sett-key">Макс. блоков в письме</span><input class="sett-number" id="sett-letter-blocks" type="number" value="4" min="1" max="6"></div>
+          </div>
+          <button class="btn btn-primary" style="padding:10px 24px" onclick="saveSettings()"><i class="ti ti-device-floppy" style="font-size:13px"></i>Сохранить настройки</button>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+
+    <div class="statusbar">
+      <div class="sb-stat"><span class="dot"></span>Главный ИИ: <span class="v">онлайн</span></div>
+      <div class="sb-stat"><span class="dot"></span>Тестировщик: <span class="v">онлайн</span></div>
+      <div class="sb-stat"><span class="dot"></span>Сервер: <span class="v">OK</span></div>
+    </div>
+  </div><!-- /main -->
+</div><!-- /dash -->
+
+<div class="toast" id="toast"></div>
+
+<script src="/tabs/images.js"></script>
+<script src="/tabs/letters.js"></script>
+<script src="/tabs/articles.js"></script>
+<script src="/tabs/reminders.js"></script>
+<script>
+(function(){
+  // ── Навигация ────────────────────────────────────────────────────
+  function nav(id, el) {
+    document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.sb-item').forEach(function(i){ i.classList.remove('active'); });
+    var panel = document.getElementById('tab-' + id);
+    if (panel) panel.classList.add('active');
+    el.classList.add('active');
+    if (id === 'monitor')  loadMonitor();
+    if (id === 'banners')  { if (typeof renderTemplatePicker === 'function') renderTemplatePicker(); }
+    if (id === 'history')  loadHistory();
+    if (id === 'settings') loadAppSettings();
+    if (id === 'tester')    loadTesterLog();
+    if (id === 'ai')        loadPipelineLog();
+    if (id === 'reminders') loadReminders();
+    if (window.innerWidth <= 768) closeSidebar();
+  }
+
+  // ── Sidebar mobile toggle ────────────────────────────────────────
+  function toggleSidebar() {
+    var sb = document.getElementById('sidebar');
+    var ov = document.getElementById('sb-overlay');
+    var isOpen = sb.classList.contains('open');
+    if (isOpen) { closeSidebar(); } else {
+      sb.classList.add('open');
+      ov.classList.add('show');
+    }
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sb-overlay').classList.remove('show');
+  }
+  window.toggleSidebar = toggleSidebar;
+  window.closeSidebar = closeSidebar;
+  window.nav = nav;
+
+  // ── Toast ────────────────────────────────────────────────────────
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3000);
+  }
+  window.showToast = showToast;
+
+  // ── Empty state observers ────────────────────────────────────────
+  function watchVisibility(resultId, emptyId) {
+    var result = document.getElementById(resultId);
+    var empty  = document.getElementById(emptyId);
+    if (!result || !empty) return;
+    var obs = new MutationObserver(function(){
+      empty.style.display = result.style.display === 'none' ? 'flex' : 'none';
+    });
+    obs.observe(result, { attributes: true, attributeFilter: ['style'] });
+  }
+  watchVisibility('letter-result-card', 'letter-empty-state');
+  watchVisibility('result-card', 'banner-empty-state');
+
+  // ── Articles queue empty state ────────────────────────────────────
+  var origRenderQueue = window.renderQueue;
+  // patch after JS files load - queue empty state
+  setTimeout(function(){
+    var origRQ = window.renderQueue;
+    if (origRQ) {
+      window.renderQueue = function(){
+        origRQ();
+        var empty = document.getElementById('articles-queue-empty');
+        var queue = document.getElementById('articles-queue');
+        if (empty && queue) empty.style.display = queue.innerHTML.trim() ? 'none' : 'flex';
+      };
+    }
+  }, 0);
+
+  // ── Monitor ────────────────────────────────────────────────────────
+  function fmtBytes(b) {
+    if (!b) return '-';
+    if (b >= 1e9) return (b/1e9).toFixed(1) + ' GB';
+    return (b/1e6).toFixed(0) + ' MB';
+  }
+  function fmtUptime(s) {
+    var d = Math.floor(s/86400), h = Math.floor((s%86400)/3600), m = Math.floor((s%3600)/60);
+    return (d ? d+'д ' : '') + (h ? h+'ч ' : '') + m+'м';
+  }
+
+  function loadMonitor() {
+    var btn = document.getElementById('mon-refresh-btn');
+    if (btn) btn.disabled = true;
+
+    fetch('/api/monitor').then(function(r){ return r.json(); }).then(function(d) {
+      // OpenAI
+      var oaiRem = document.getElementById('mon-openai-remaining');
+      var oaiSub = document.getElementById('mon-openai-sub');
+      var oaiBar = document.getElementById('mon-openai-bar');
+      if (d.openai) {
+        var rem = d.openai.remaining, total = d.openai.total, used = d.openai.used;
+        oaiRem.textContent = '$' + rem.toFixed(2);
+        oaiRem.style.color = rem < 5 ? 'var(--red)' : rem < 10 ? 'var(--orange)' : 'var(--green)';
+        oaiSub.textContent = 'Использовано $' + used.toFixed(2) + ' из $' + total.toFixed(2);
+        var pct = total > 0 ? Math.round((used/total)*100) : 0;
+        oaiBar.style.width = pct + '%';
+        oaiBar.style.background = pct > 80 ? 'var(--red)' : pct > 50 ? 'var(--orange)' : 'var(--acc)';
+      } else {
+        oaiRem.textContent = 'н/д';
+        oaiSub.textContent = 'Биллинг API недоступен для этого аккаунта';
+        oaiBar.style.width = '0%';
+      }
+
+      // Telegram
+      var tgSt = document.getElementById('mon-tg-status');
+      var tgNm = document.getElementById('mon-tg-name');
+      if (d.telegram && d.telegram.ok) {
+        tgSt.textContent = 'Онлайн';
+        tgSt.style.color = 'var(--green)';
+        tgNm.textContent = '@' + d.telegram.username;
+      } else {
+        tgSt.textContent = 'Нет связи';
+        tgSt.style.color = 'var(--red)';
+        tgNm.textContent = '-';
+      }
+
+      // Activity
+      if (d.activity) {
+        var set = function(id, v){ var el=document.getElementById(id); if(el) el.textContent = v!=null?v:'-'; };
+        set('mon-tg-total',    d.activity.total);
+        set('mon-act-active',  d.activity.active);
+        set('mon-act-done',    d.activity.done);
+        set('mon-act-letter',  d.activity.byType.letter  || 0);
+        set('mon-act-banner',  d.activity.byType.banner  || 0);
+        set('mon-act-article', d.activity.byType.article || 0);
+
+        // График за 7 дней
+        var actEl = document.getElementById('act-bars');
+        var legEl = document.getElementById('mon-legend');
+        if (actEl && d.activity.weeklyByDay) {
+          actEl.innerHTML = '';
+          var days = Object.keys(d.activity.weeklyByDay);
+          var types = [{key:'letter',color:'var(--acc)',label:'Письма'},{key:'banner',color:'var(--blue)',label:'Баннеры'},{key:'article',color:'var(--purple)',label:'Статьи'}];
+          var maxVal = 1;
+          days.forEach(function(day){
+            types.forEach(function(t){ maxVal = Math.max(maxVal, d.activity.weeklyByDay[day][t.key]||0); });
+          });
+          days.forEach(function(day){
+            var grp = document.createElement('div');
+            grp.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;height:100%;gap:1px';
+            types.forEach(function(t){
+              var v = d.activity.weeklyByDay[day][t.key] || 0;
+              var bar = document.createElement('div');
+              var h = v > 0 ? Math.max(4, Math.round((v/maxVal)*56)) : 0;
+              bar.style.cssText = 'width:100%;border-radius:2px;background:'+t.color+';height:'+h+'px;opacity:0.8';
+              grp.appendChild(bar);
+            });
+            var lbl = document.createElement('div');
+            lbl.style.cssText = 'font-size:9px;color:var(--txt3);margin-top:3px;text-align:center';
+            lbl.textContent = day.slice(5);
+            grp.appendChild(lbl);
+            actEl.appendChild(grp);
+          });
+
+          // Легенда с реальными числами
+          if (legEl) {
+            legEl.innerHTML = '';
+            types.forEach(function(t){
+              var total = days.reduce(function(s,day){ return s+(d.activity.weeklyByDay[day][t.key]||0); },0);
+              legEl.innerHTML += '<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt2)"><span style="width:10px;height:10px;border-radius:2px;background:'+t.color+';display:inline-block"></span>'+t.label+' '+total+'</div>';
+            });
+          }
+        }
+      }
+
+      // Сервер
+      if (d.server) {
+        var s = d.server;
+        var cpuEl = document.getElementById('mon-cpu');
+        if (cpuEl) cpuEl.textContent = s.loadAvg != null ? s.loadAvg.toFixed(2) + ' (load avg)' : '-';
+        var ramEl = document.getElementById('mon-ram');
+        if (ramEl) ramEl.textContent = fmtBytes(s.ramUsed) + ' / ' + fmtBytes(s.ramTotal);
+        var diskEl = document.getElementById('mon-disk');
+        if (diskEl) diskEl.textContent = s.diskUsed != null ? fmtBytes(s.diskUsed) + ' / ' + fmtBytes(s.diskTotal) : '-';
+        var upEl = document.getElementById('mon-uptime');
+        if (upEl) upEl.textContent = s.uptime ? fmtUptime(s.uptime) : '-';
+      }
+
+    }).catch(function(){ /* тихо */ }).finally(function(){
+      if (btn) btn.disabled = false;
+    });
+  }
+  window.loadMonitor = loadMonitor;
+
+  // ── Push-уведомления ─────────────────────────────────────────────
+  var VAPID_PUBLIC_KEY = null;
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var arr = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+
+  function pushUpdateUI(reg) {
+    var statusEl = document.getElementById('push-status-text');
+    var enableBtn = document.getElementById('push-enable-btn');
+    var disableBtn = document.getElementById('push-disable-btn');
+    var hintEl = document.getElementById('push-hint');
+    if (!statusEl) return;
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      statusEl.textContent = 'Не поддерживается браузером';
+      statusEl.style.color = 'var(--red)';
+      if (hintEl) hintEl.textContent = 'Используйте Safari на iOS 16.4+ и добавьте сайт на экран «Домой»';
+      return;
+    }
+    if (!VAPID_PUBLIC_KEY) {
+      statusEl.textContent = 'VAPID ключи не настроены на сервере';
+      statusEl.style.color = 'var(--orange)';
+      return;
+    }
+
+    reg.pushManager.getSubscription().then(function(sub) {
+      var testBtn = document.getElementById('push-test-btn');
+      if (sub) {
+        statusEl.textContent = 'Включены ✓';
+        statusEl.style.color = 'var(--green)';
+        if (enableBtn)  enableBtn.style.display  = 'none';
+        if (disableBtn) disableBtn.style.display = 'flex';
+        if (testBtn)    testBtn.style.display    = 'flex';
+      } else {
+        if (testBtn) testBtn.style.display = 'none';
+        statusEl.textContent = 'Отключены';
+        statusEl.style.color = 'var(--txt3)';
+        if (enableBtn)  enableBtn.style.display  = 'flex';
+        if (disableBtn) disableBtn.style.display = 'none';
+        if (hintEl && /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches) {
+          hintEl.textContent = 'Для уведомлений на iPhone: откройте в Safari → Поделиться → На экран «Домой» → затем нажмите кнопку выше';
+        }
+      }
+    });
+  }
+
+  function pushSubscribe() {
+    if (!VAPID_PUBLIC_KEY) return;
+    navigator.serviceWorker.ready.then(function(reg) {
+      return reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }).then(function(sub) {
+      return fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sub)
+      });
+    }).then(function() {
+      navigator.serviceWorker.ready.then(pushUpdateUI);
+      showToast('Уведомления включены');
+    }).catch(function(err) {
+      showToast('Ошибка: ' + err.message);
+    });
+  }
+
+  function pushUnsubscribe() {
+    navigator.serviceWorker.ready.then(function(reg) {
+      return reg.pushManager.getSubscription();
+    }).then(function(sub) {
+      if (!sub) return;
+      var endpoint = sub.endpoint;
+      return sub.unsubscribe().then(function() {
+        return fetch('/api/push/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint })
+        });
+      });
+    }).then(function() {
+      navigator.serviceWorker.ready.then(pushUpdateUI);
+      showToast('Уведомления отключены');
+    });
+  }
+
+  function pushTest() {
+    var btn = document.getElementById('push-test-btn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2 spin" style="font-size:12px"></i>Отправляю…'; }
+    fetch('/api/push/test', { method: 'POST' })
+      .then(function(){ showToast('Уведомление отправлено'); })
+      .catch(function(){ showToast('Ошибка отправки'); })
+      .finally(function(){
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send" style="font-size:12px"></i>Тест уведомления'; }
+      });
+  }
+
+  window.pushSubscribe   = pushSubscribe;
+  window.pushUnsubscribe = pushUnsubscribe;
+  window.pushTest        = pushTest;
+
+  // ── Главный ИИ - Pipeline log ─────────────────────────────────────
+  var pipelineMap = {}; // taskId -> DOM element
+
+  function ptNumClass(type) {
+    return 'pipeline-num pn-' + (type || 'task');
+  }
+  function ptTypeLabel(type) {
+    return { banner:'Баннер', letter:'Письмо', article:'Статья', task:'Задача' }[type] || 'Задача';
+  }
+  function ptStatusIcon(status) {
+    if (status === 'done')    return '<span style="color:var(--green)">✅</span>';
+    if (status === 'error')   return '<span style="color:var(--red)">❌</span>';
+    return '<span class="ti ti-loader-2 spin" style="font-size:12px;color:var(--txt3)"></span>';
+  }
+
+  function pipelineCreateEntry(data) {
+    var empty = document.getElementById('pipeline-empty');
+    if (empty) empty.style.display = 'none';
+
+    var wrap = document.getElementById('pipeline-wrap');
+    if (!wrap) return;
+
+    var div = document.createElement('div');
+    div.className = 'pipeline-task';
+    div.id = 'pt-' + data.taskId;
+    div.innerHTML =
+      '<div class="pipeline-header" onclick="togglePt(\'' + data.taskId + '\')">' +
+        '<span class="' + ptNumClass(data.type) + '">#' + (data.taskNum || '?') + ' - ' + ptTypeLabel(data.type) + '</span>' +
+        '<span class="pipeline-title">' + esc(data.title || '') + '</span>' +
+        '<span class="pipeline-ts">' + (data.ts || '') + '</span>' +
+        '<span class="pipeline-status" id="pt-st-' + data.taskId + '">' + ptStatusIcon('running') + '</span>' +
+        '<i class="ti ti-chevron-down pipeline-chevron open" id="pt-ch-' + data.taskId + '"></i>' +
+      '</div>' +
+      '<div class="pipeline-steps" id="pt-steps-' + data.taskId + '"></div>';
+
+    wrap.insertBefore(div, wrap.firstChild);
+    pipelineMap[data.taskId] = div;
+  }
+
+  function pipelineAddStep(taskId, step) {
+    var stepsEl = document.getElementById('pt-steps-' + taskId);
+    if (!stepsEl) return;
+    var div = document.createElement('div');
+    div.className = 'pipeline-step';
+    div.innerHTML =
+      '<span class="ps-ts">' + (step.ts || '') + '</span>' +
+      '<span class="ps-msg ' + (step.level || '') + '">' + esc(step.msg || '') + '</span>';
+    stepsEl.appendChild(div);
+    stepsEl.scrollTop = stepsEl.scrollHeight;
+  }
+
+  function pipelineSetFinish(taskId, ok) {
+    var st = document.getElementById('pt-st-' + taskId);
+    if (st) st.innerHTML = ptStatusIcon(ok ? 'done' : 'error');
+  }
+
+  window.togglePt = function(taskId) {
+    var steps = document.getElementById('pt-steps-' + taskId);
+    var chevron = document.getElementById('pt-ch-' + taskId);
+    if (!steps) return;
+    var open = steps.style.display !== 'none';
+    steps.style.display = open ? 'none' : 'block';
+    if (chevron) chevron.classList.toggle('open', !open);
+  };
+
+  window.toggleTt = function(taskId) {
+    var checks = document.getElementById('ttc-' + taskId);
+    var chevron = document.getElementById('tt-ch-' + taskId);
+    if (!checks) return;
+    var open = checks.style.display !== 'none';
+    checks.style.display = open ? 'none' : 'flex';
+    if (chevron) chevron.classList.toggle('open', !open);
+  };
+
+  // SSE поток pipeline
+  if (window.EventSource) {
+    var pipelineEvt = new EventSource('/api/ai/pipeline-events');
+    pipelineEvt.onmessage = function(e) {
+      try {
+        var d = JSON.parse(e.data);
+        if (d.event === 'start')  pipelineCreateEntry(d);
+        if (d.event === 'step')   pipelineAddStep(d.taskId, d.step);
+        if (d.event === 'finish') pipelineSetFinish(d.taskId, d.ok);
+      } catch(_) {}
+    };
+  }
+
+  // Загружаем историю pipeline при открытии вкладки
+  function loadPipelineLog() {
+    fetch('/api/ai/pipeline-log').then(function(r) { return r.json(); }).then(function(entries) {
+      var wrap = document.getElementById('pipeline-wrap');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      pipelineMap = {};
+      if (entries.length === 0) {
+        var empty = document.getElementById('pipeline-empty');
+        if (empty) empty.style.display = '';
+        return;
+      }
+      var empty = document.getElementById('pipeline-empty');
+      if (empty) empty.style.display = 'none';
+      // Рисуем в обратном порядке (oldest first, insert at front → newest on top)
+      entries.slice().reverse().forEach(function(entry) {
+        pipelineCreateEntry(entry);
+        (entry.steps || []).forEach(function(step) { pipelineAddStep(entry.taskId, step); });
+        pipelineSetFinish(entry.taskId, entry.status === 'done' ? true : entry.status === 'error' ? false : null);
+        // Свернуть завершённые задачи
+        if (entry.status === 'done' || entry.status === 'error') {
+          var stepsEl = document.getElementById('pt-steps-' + entry.taskId);
+          var chevron = document.getElementById('pt-ch-' + entry.taskId);
+          if (stepsEl) stepsEl.style.display = 'none';
+          if (chevron) chevron.classList.remove('open');
+        }
+      });
+    }).catch(function(){});
+  }
+  window.loadPipelineLog = loadPipelineLog;
+
+  function aiSend() {
+    var input = document.getElementById('ai-input');
+    var btn = document.getElementById('ai-send-btn');
+    var msg = (input.value || '').trim();
+    if (!msg) return;
+    input.value = '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner" style="border-top-color:#0F1117"></span>'; }
+
+    fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send" style="font-size:16px"></i>'; }
+      // Pipeline entry will arrive via SSE
+    })
+    .catch(function(err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send" style="font-size:16px"></i>'; }
+      showToast('Ошибка: ' + err.message);
+    });
+  }
+  window.aiSend = aiSend;
+
+  // ── Тестировщик - лог проверок сгруппированный по задачам ────────
+  var testerTaskMap = {}; // taskId -> DOM element
+
+  function testerGetOrCreateTask(entry) {
+    var taskId = entry.taskId || 'unknown';
+    if (testerTaskMap[taskId]) return testerTaskMap[taskId];
+
+    var empty = document.getElementById('tester-empty');
+    if (empty) empty.style.display = 'none';
+
+    var wrap = document.getElementById('tester-wrap');
+    if (!wrap) return null;
+
+    var taskNum = '#' + (entry.taskNum || '?');
+    var taskType = entry.taskType || entry.type || 'task';
+    var typeLabel = { banner:'Баннер', letter:'Письмо', article:'Статья', task:'Задача' }[taskType] || 'Задача';
+    var numCls = 'tester-task-num pn-' + taskType;
+
+    var div = document.createElement('div');
+    div.className = 'tester-task';
+    div.id = 'tt-' + taskId;
+    div.innerHTML =
+      '<div class="tester-task-header" onclick="toggleTt(\'' + taskId + '\')">' +
+        '<span class="' + numCls + '">' + taskNum + ' - ' + typeLabel + '</span>' +
+        '<span class="tester-task-title">' + esc(entry.taskTitle || '') + '</span>' +
+        '<span class="tester-task-ts">' + (entry.ts || '') + '</span>' +
+        '<i class="ti ti-chevron-down pipeline-chevron open" id="tt-ch-' + taskId + '"></i>' +
+      '</div>' +
+      '<div class="tester-checks" id="ttc-' + taskId + '"></div>';
+
+    wrap.insertBefore(div, wrap.firstChild);
+    testerTaskMap[taskId] = div;
+    return div;
+  }
+
+  function testerAddCheck(entry) {
+    testerGetOrCreateTask(entry);
+    var taskId = entry.taskId || 'unknown';
+    var checksEl = document.getElementById('ttc-' + taskId);
+    if (!checksEl) return;
+
+    var typeIcon = entry.type === 'banner' ? '🖼' : '📧';
+    var typeLabel = entry.type === 'banner' ? 'Баннер' : 'Письмо';
+
+    var resultHtml, resultCls;
+    if (entry.status === 'checking') {
+      resultCls = 'checking'; resultHtml = '🔍 Проверяю...';
+    } else if (entry.status === 'ok') {
+      resultCls = 'ok'; resultHtml = '✅ Принят';
+    } else if (entry.status === 'forced') {
+      resultCls = 'forced'; resultHtml = '⚠️ Принудительно';
+    } else {
+      resultCls = 'fail'; resultHtml = '❌ Отклонён';
+    }
+
+    var issuesHtml = '';
+    if (entry.issues && entry.issues.length) {
+      issuesHtml = '<ul class="tester-issues">' +
+        entry.issues.map(function(i) { return '<li>' + esc(i) + '</li>'; }).join('') +
+        '</ul>';
+    }
+
+    // Ищем уже существующий checking-блок для этой попытки - заменяем его
+    var existId = 'tck-' + taskId + '-' + entry.type + '-' + entry.attempt;
+    var existing = document.getElementById(existId);
+    if (existing) {
+      existing.remove();
+    }
+
+    var div = document.createElement('div');
+    div.className = 'tester-check';
+    div.id = existId;
+    div.innerHTML =
+      '<div class="tester-check-header">' +
+        '<span class="tch-type">' + typeIcon + ' ' + typeLabel + '</span>' +
+        '<span class="tch-attempt">попытка ' + entry.attempt + '</span>' +
+        '<span class="tch-result ' + resultCls + '">' + resultHtml + '</span>' +
+      '</div>' +
+      issuesHtml;
+
+    checksEl.appendChild(div);
+  }
+
+  // SSE поток от тестировщика
+  if (window.EventSource) {
+    var testerEvt = new EventSource('/api/ai/tester-events');
+    testerEvt.onmessage = function(e) {
+      try { testerAddCheck(JSON.parse(e.data)); } catch(_) {}
+    };
+  }
+
+  // Загружаем существующий лог при открытии вкладки
+  function loadTesterLog() {
+    var wrap = document.getElementById('tester-wrap');
+    if (wrap) wrap.innerHTML = '';
+    testerTaskMap = {};
+    var empty = document.getElementById('tester-empty');
+    if (empty) empty.style.display = '';
+
+    fetch('/api/ai/tester-log').then(function(r) { return r.json(); }).then(function(logs) {
+      logs.slice().reverse().forEach(testerAddCheck);
+      // Свернуть задачи у которых уже есть финальный результат (не "checking")
+      Object.keys(testerTaskMap).forEach(function(taskId) {
+        var checks = document.getElementById('ttc-' + taskId);
+        var chevron = document.getElementById('tt-ch-' + taskId);
+        if (!checks) return;
+        var hasActive = Array.from(checks.querySelectorAll('.tch-result')).some(function(el) {
+          return el.classList.contains('checking');
+        });
+        if (!hasActive) {
+          checks.style.display = 'none';
+          if (chevron) chevron.classList.remove('open');
+        }
+      });
+    }).catch(function(){});
+  }
+  window.loadTesterLog = loadTesterLog;
+
+  // Отправляем живой комментарий тестировщику
+  window.testerSendFeedback = function() {
+    var input = document.getElementById('tester-fb-input');
+    var msg = input ? input.value.trim() : '';
+    if (!msg) return;
+    fetch('/api/ai/tester-feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg }),
+    }).then(function(r) { return r.json(); }).then(function(d) {
+      if (!d.ok) return;
+      var sent = document.getElementById('tester-fb-sent');
+      if (sent) {
+        sent.style.display = 'flex';
+        sent.innerHTML = '<i class="ti ti-check" style="font-size:12px"></i> Отправлено - подхватит на следующей попытке';
+        setTimeout(function() { sent.style.display = 'none'; }, 4000);
+      }
+      input.value = '';
+    }).catch(function(){});
+  };
+
+  // Enter в поле фидбека + загрузка логов при старте
+  document.addEventListener('DOMContentLoaded', function() {
+    var fbInput = document.getElementById('tester-fb-input');
+    if (fbInput) fbInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') testerSendFeedback();
+    });
+    loadPipelineLog();
+    loadTesterLog();
+  });
+
+  // Инициализация push при загрузке
+  if ('serviceWorker' in navigator) {
+    fetch('/api/push/vapid-public-key').then(function(r){ return r.json(); }).then(function(d) {
+      if (d.key) VAPID_PUBLIC_KEY = d.key;
+      navigator.serviceWorker.ready.then(pushUpdateUI);
+    }).catch(function(){});
+  }
+
+  // ── Git версия в топбаре ──────────────────────────────────────────
+  fetch('/api/version').then(function(r){ return r.json(); }).then(function(d) {
+    var el = document.getElementById('tb-commit');
+    if (!el) return;
+    el.textContent = d.hash + ' · ' + d.msg;
+    el.title = d.date;
+  }).catch(function(){});
+
+  // ── Статус сервисов (пилюли в топбаре) ───────────────────────────
+  function dotColor(id, color) {
+    var el = document.getElementById(id);
+    if (el) el.style.background = color;
+  }
+  fetch('/api/status').then(function(r){ return r.json(); }).then(function(d) {
+    dotColor('pill-openai',  d.openai   ? 'var(--green)'  : 'var(--red)');
+    dotColor('pill-sendsay', d.sendsay  ? 'var(--green)'  : 'var(--red)');
+    dotColor('pill-tg',      d.telegram ? 'var(--green)'  : 'var(--orange)');
+  }).catch(function(){});
+
+  // ── Живые задачи из Telegram (SSE) ───────────────────────────────────────────
+  var taskMap = {};
+
+  function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function renderTask(task) {
+    if (!task.tz) task.tz = { type: 'task', title: 'Задача' };
+    var typeName = { banner:'Баннер', letter:'Письмо', article:'Статья', task:'Задача' }[task.tz.type] || 'Задача';
+    var badgeCls = { banner:'badge-banner', letter:'badge-letter', article:'badge-article', task:'badge-unknown' }[task.tz.type] || 'badge-unknown';
+    var priority = task.priority || task.tz.priority || 'normal';
+    var borderColor = { analyzing:'var(--txt3)', pending: priority==='high' ? 'var(--red)' : 'var(--acc)', inprog:'var(--blue)', done:'var(--green)', error:'var(--red)', rejected:'var(--txt3)' }[task.status] || 'var(--bdr2)';
+
+    // Статус - кликабельный селект для ручной смены
+    var statusOptions = [
+      { v:'analyzing', l:'⏳ Ожидает одобрения' },
+      { v:'pending',   l:'🟢 В очереди'         },
+      { v:'inprog',    l:'⚡ В работе'           },
+      { v:'done',      l:'✅ Готово'             },
+      { v:'error',     l:'❌ Ошибка'             },
+    ];
+    var extraStatus = task.status === 'inprog'
+      ? '<i class="ti ti-loader-2 spin" style="font-size:12px;color:var(--blue);margin-left:6px"></i>'
+      : (task.error ? '<span style="font-size:11px;color:var(--red);margin-left:8px">' + esc(task.error) + '</span>' : '');
+    var statusHtml = '<div class="task-status" style="margin-bottom:8px">' +
+      '<select class="status-sel ss-' + task.status + '" onchange="setStatus(\'' + task.id + '\',this.value)">' +
+      statusOptions.map(function(o){ return '<option value="' + o.v + '"' + (task.status===o.v?' selected':'') + '>' + o.l + '</option>'; }).join('') +
+      '</select>' + extraStatus +
+    '</div>';
+
+    // Детали ТЗ (скрыты по умолчанию)
+    var rows = '';
+    // Цель задачи
+    if (task.tz.goal) {
+      rows += '<div class="tz-row" style="grid-column:1/-1"><span class="tz-key">Цель:</span><span class="tz-val" style="font-style:italic">' + esc(task.tz.goal) + '</span></div>';
+    }
+    // Требования
+    if (task.tz.requirements && task.tz.requirements.length) {
+      var reqs = task.tz.requirements.map(function(r){ return '• ' + esc(r); }).join('<br>');
+      rows += '<div class="tz-row" style="grid-column:1/-1"><span class="tz-key">Требования:</span><span class="tz-val">' + reqs + '</span></div>';
+    }
+    // Технические поля
+    if (task.tz.template)  rows += '<div class="tz-row"><span class="tz-key">Шаблон:</span><span class="tz-val"><code>' + esc(task.tz.template) + '</code></span></div>';
+    if (task.tz.subtitle)  rows += '<div class="tz-row"><span class="tz-key">Подзаголовок:</span><span class="tz-val">' + esc(task.tz.subtitle) + '</span></div>';
+    if (task.tz.deadline)  rows += '<div class="tz-row"><span class="tz-key">Дедлайн:</span><span class="tz-val" style="color:var(--orange)">' + esc(task.tz.deadline) + '</span></div>';
+    if (task.fromName)     rows += '<div class="tz-row"><span class="tz-key">От:</span><span class="tz-val">' + esc(task.fromName) + '</span></div>';
+    if (task.sourceChatTitle) rows += '<div class="tz-row"><span class="tz-key">Чат:</span><span class="tz-val">' + esc(task.sourceChatTitle) + '</span></div>';
+    // Исходный текст
+    if (task.tz.text && task.tz.text !== task.tz.title && task.tz.text !== task.tz.goal) {
+      var txt = task.tz.text.slice(0,400) + (task.tz.text.length>400?'…':'');
+      rows += '<div class="tz-row" style="grid-column:1/-1"><span class="tz-key">Исходное сообщение:</span><span class="tz-val" style="white-space:pre-wrap;word-break:break-word;color:var(--txt3)">' + esc(txt) + '</span></div>';
+    }
+    var detailsHtml = rows
+      ? '<div class="tz-preview" id="det-' + task.id + '" style="display:none;margin-bottom:10px">' + rows + '</div>'
+      : '';
+
+    // Кнопки
+    var actionsHtml = '';
+    if (task.status === 'pending') {
+      actionsHtml = '<div class="task-actions">' +
+        '<button class="btn btn-primary" id="exec-' + task.id + '" onclick="execTask(\'' + task.id + '\')"><i class="ti ti-player-play" style="font-size:12px"></i>Взять в работу</button>' +
+        '<button class="btn" disabled style="opacity:0.35;cursor:not-allowed"><i class="ti ti-robot" style="font-size:12px"></i>Отдать боту</button>' +
+        '<button class="btn" onclick="toggleDet(\'' + task.id + '\')"><i class="ti ti-chevron-down" style="font-size:12px"></i>Подробнее</button>' +
+        '<button class="btn btn-danger" onclick="rejectTask(\'' + task.id + '\')"><i class="ti ti-trash" style="font-size:12px"></i>Удалить</button>' +
+      '</div>';
+    } else if (task.status === 'analyzing' || task.status === 'error') {
+      actionsHtml = '<div class="task-actions">' +
+        (rows ? '<button class="btn" onclick="toggleDet(\'' + task.id + '\')"><i class="ti ti-chevron-down" style="font-size:12px"></i>Подробнее</button>' : '') +
+        '<button class="btn btn-danger" onclick="rejectTask(\'' + task.id + '\')"><i class="ti ti-trash" style="font-size:12px"></i>Удалить</button>' +
+      '</div>';
+    } else if (task.status === 'done') {
+      actionsHtml = '<div class="task-actions">' +
+        (rows ? '<button class="btn" onclick="toggleDet(\'' + task.id + '\')"><i class="ti ti-chevron-down" style="font-size:12px"></i>Детали</button>' : '') +
+        '<button class="btn btn-danger" onclick="rejectTask(\'' + task.id + '\')"><i class="ti ti-trash" style="font-size:12px"></i>Удалить</button>' +
+      '</div>';
+    }
+
+    var time   = new Date(task.createdAt).toLocaleTimeString('ru', { hour:'2-digit', minute:'2-digit' });
+    var source = task.sourceChatTitle ? '👥 ' + esc(task.sourceChatTitle) : esc(task.fromName||'');
+
+    // Строка мета: дедлайн + приоритет (только для активных задач)
+    var metaHtml = '';
+    var isActive = task.status === 'pending' || task.status === 'analyzing';
+    if (isActive) {
+      // Дедлайн
+      var dlRaw = task.deadline || task.tz.deadline || '';
+      var dlValue = (dlRaw && dlRaw.match(/\d{4}-\d{2}-\d{2}/)) ? dlRaw.slice(0,10) : '';
+      var dlBadge = '';
+      if (dlValue) {
+        var dlDate = new Date(dlValue); var now = new Date(); now.setHours(0,0,0,0);
+        var diff = Math.round((dlDate - now) / 86400000);
+        if (diff < 0)      dlBadge = '<span class="dl-badge dl-overdue"><i class="ti ti-alert-triangle" style="font-size:10px"></i> Просрочено</span>';
+        else if (diff===0) dlBadge = '<span class="dl-badge dl-today">Сегодня</span>';
+        else if (diff<=2)  dlBadge = '<span class="dl-badge dl-soon">через ' + diff + ' дн.</span>';
+        else               dlBadge = '<span class="dl-badge dl-ok">через ' + diff + ' дн.</span>';
+      }
+      var dlHtml = '<div class="task-deadline">' +
+        '<i class="ti ti-calendar-event" style="font-size:12px;color:var(--txt3)"></i>' +
+        '<input type="date" class="task-date-inp" value="' + dlValue + '" title="Дедлайн" onchange="setDeadline(\'' + task.id + '\',this.value)">' +
+        dlBadge +
+      '</div>';
+      // Приоритет
+      var prioHtml = '<select class="task-prio-sel prio-' + priority + '" title="Приоритет" onchange="setPriority(\'' + task.id + '\',this.value)">' +
+        '<option value="normal"' + (priority==='normal'?' selected':'') + '>⚡ Обычный</option>' +
+        '<option value="high"'   + (priority==='high'  ?' selected':'') + '>🔴 Срочно</option>' +
+        '<option value="low"'    + (priority==='low'   ?' selected':'') + '>🔵 Не срочно</option>' +
+      '</select>';
+      metaHtml = '<div class="task-meta">' + dlHtml + '<div style="margin-left:auto">' + prioHtml + '</div></div>';
+    }
+
+    return '<div class="task-card" id="task-' + task.id + '" draggable="true" style="border-left-color:' + borderColor + '">' +
+      '<div class="task-top">' +
+        '<i class="ti ti-grip-vertical" style="color:var(--txt3);font-size:14px"></i>' +
+        '<span class="task-badge ' + badgeCls + '">' + typeName + '</span>' +
+        '<span class="task-source" style="margin-left:auto">' + source + '&nbsp;&nbsp;' + time + '</span>' +
+      '</div>' +
+      '<div class="task-title">' + esc(task.tz.title||'Задача') + '</div>' +
+      metaHtml + detailsHtml + statusHtml + actionsHtml +
+    '</div>';
+  }
+
+  window.toggleDet = function(id) {
+    var el = document.getElementById('det-' + id);
+    if (!el) return;
+    var open = el.style.display !== 'none';
+    el.style.display = open ? 'none' : 'grid';
+    // Меняем иконку кнопки
+    var card = document.getElementById('task-' + id);
+    if (card) {
+      var icon = card.querySelector('.ti-chevron-down, .ti-chevron-up');
+      if (icon) { icon.classList.toggle('ti-chevron-down', open); icon.classList.toggle('ti-chevron-up', !open); }
+    }
+  };
+
+  window.execTask = function(id) {
+    var btn = document.getElementById('exec-' + id);
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner" style="width:12px;height:12px;margin-right:6px"></span>Запускаю...'; }
+    fetch('/api/tasks/' + id + '/execute', { method: 'POST' })
+      .then(function(r){
+        if (!r.ok) return r.json().then(function(d){ showToast('Ошибка: ' + (d.error||'Неизвестная ошибка')); if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-player-play" style="font-size:12px"></i>Взять в работу';} });
+      })
+      .catch(function(){ showToast('Ошибка соединения'); if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-player-play" style="font-size:12px"></i>Взять в работу';} });
+  };
+
+  window.rejectTask = function(id) {
+    fetch('/api/tasks/' + id, { method: 'DELETE' })
+      .then(function(){ delete taskMap[id]; refreshTaskList(); refreshTgFeed(); })
+      .catch(function(){});
+  };
+
+  // ── Приоритет и дедлайн ───────────────────────────────────────────────────────
+  function patchTask(id, updates) {
+    if (taskMap[id]) Object.assign(taskMap[id], updates);
+    return fetch('/api/tasks/' + id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    }).catch(function(){});
+  }
+
+  window.setStatus = function(id, val) {
+    // Моментально обновляем стиль селекта
+    var sel = document.querySelector('#task-' + id + ' .status-sel');
+    if (sel) { sel.className = 'status-sel ss-' + val; }
+    patchTask(id, { status: val });
+  };
+
+  window.setPriority = function(id, val) {
+    // Моментально обновляем стиль селекта без перерисовки карточки
+    var sel = document.querySelector('#task-' + id + ' .task-prio-sel');
+    if (sel) { sel.className = 'task-prio-sel prio-' + val; }
+    // Обновляем левую полоску карточки
+    var card = document.getElementById('task-' + id);
+    if (card && taskMap[id] && taskMap[id].status === 'pending') {
+      card.style.borderLeftColor = val === 'high' ? 'var(--red)' : 'var(--acc)';
+    }
+    patchTask(id, { priority: val });
+  };
+
+  var reminderTimers = {};
+  window.setDeadline = function(id, val) {
+    patchTask(id, { deadline: val || null });
+    // Планируем напоминание в браузере
+    if (reminderTimers[id]) clearTimeout(reminderTimers[id]);
+    if (!val) return;
+    var dl = new Date(val);
+    dl.setHours(9, 0, 0, 0); // уведомление в 9:00 утра в день дедлайна
+    var diff = dl - Date.now();
+    if (diff > 0 && diff < 7 * 24 * 3600000) { // не дальше 7 дней
+      Notification.requestPermission().then(function(perm) {
+        if (perm !== 'granted') return;
+        reminderTimers[id] = setTimeout(function() {
+          var t = taskMap[id];
+          new Notification('⏰ Дедлайн сегодня', {
+            body: t ? t.tz.title : 'Задача #' + id,
+            icon: '/icons/icon-192.png',
+          });
+        }, diff);
+      });
+    }
+  };
+
+  // Каждую минуту перерисовываем карточки с просроченными дедлайнами
+  setInterval(function() {
+    var needRefresh = Object.values(taskMap).some(function(t) {
+      return t.deadline && new Date(t.deadline) < new Date();
+    });
+    if (needRefresh) refreshTaskList();
+  }, 60000);
+
+  // ── Telegram-вкладка: фид входящих ──────────────────────────────────────────
+  var tgActiveFilter = 'all';
+
+  window.tgFilter = function(f) {
+    tgActiveFilter = f;
+    ['all','pending','done'].forEach(function(k){
+      var btn = document.getElementById('tgf-' + k);
+      if (btn) { btn.style.background = k===f ? 'var(--acc-dim)' : ''; btn.style.color = k===f ? 'var(--acc)' : ''; }
+    });
+    refreshTgFeed();
+  };
+
+  function renderTgCard(task) {
+    var typeName = { banner:'Баннер', letter:'Письмо', article:'Статья', task:'Задача' }[task.tz.type] || 'Задача';
+    var badgeCls = { banner:'badge-banner', letter:'badge-letter', article:'badge-article', task:'badge-unknown' }[task.tz.type] || 'badge-unknown';
+    var statusBadge = {
+      analyzing: '<span style="font-size:10px;color:var(--txt3);background:rgba(255,255,255,0.05);padding:2px 7px;border-radius:20px">⏳ Ожидает</span>',
+      pending:   '<span style="font-size:10px;color:var(--acc);background:var(--acc-dim);padding:2px 7px;border-radius:20px">🟢 В очереди</span>',
+      inprog:    '<span style="font-size:10px;color:var(--blue);background:rgba(96,165,250,0.1);padding:2px 7px;border-radius:20px">⚡ Выполняется</span>',
+      done:      '<span style="font-size:10px;color:var(--green);background:rgba(74,222,128,0.1);padding:2px 7px;border-radius:20px">✅ Готово</span>',
+      error:     '<span style="font-size:10px;color:var(--red);background:rgba(255,90,90,0.1);padding:2px 7px;border-radius:20px">❌ Ошибка</span>',
+    }[task.status] || '';
+    var time = new Date(task.createdAt).toLocaleTimeString('ru', { hour:'2-digit', minute:'2-digit' });
+    var date = new Date(task.createdAt).toLocaleDateString('ru', { day:'numeric', month:'short' });
+    var from = task.sourceChatTitle
+      ? '<i class="ti ti-users" style="font-size:11px;color:var(--blue)"></i> ' + esc(task.sourceChatTitle) + ' · ' + esc(task.fromName||'')
+      : '<i class="ti ti-user" style="font-size:11px;color:var(--txt3)"></i> ' + esc(task.fromName||'Неизвестно');
+
+    // Секция ТЗ
+    var tzHtml = '';
+    if (task.tz.goal) tzHtml += '<div style="margin-top:8px;font-size:12px;color:var(--txt2)"><b style="color:var(--txt);font-weight:500">Цель:</b> ' + esc(task.tz.goal) + '</div>';
+    if (task.tz.requirements && task.tz.requirements.length) {
+      tzHtml += '<div style="margin-top:6px;font-size:11.5px;color:var(--txt3)">' +
+        task.tz.requirements.map(function(r){ return '• ' + esc(r); }).join(' &nbsp;') + '</div>';
+    }
+    if (task.tz.deadline) tzHtml += '<div style="margin-top:4px;font-size:11px;color:var(--orange)">⏰ ' + esc(task.tz.deadline) + '</div>';
+
+    // Исходное сообщение
+    var origText = task.tz.text || '';
+    var origHtml = origText
+      ? '<div style="margin-top:8px;padding:8px 10px;background:var(--bg3);border-radius:var(--r8);border-left:2px solid var(--bdr2);font-size:11.5px;color:var(--txt3);white-space:pre-wrap;word-break:break-word">' +
+          esc(origText.slice(0,300)) + (origText.length>300?'…':'') + '</div>'
+      : '';
+
+    // Кнопки действий
+    var btns = '';
+    if (task.status === 'pending') {
+      btns = '<button class="btn btn-primary" onclick="execTask(\'' + task.id + '\');refreshTgFeed()" style="font-size:11px;padding:4px 10px"><i class="ti ti-player-play" style="font-size:11px"></i>Сделать</button>';
+    }
+
+    return '<div style="background:var(--bg2);border:0.5px solid var(--bdr2);border-radius:var(--r12);padding:14px 16px;">' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<span class="task-badge ' + badgeCls + '">' + typeName + '</span>' +
+        statusBadge +
+        '<span style="font-size:11px;color:var(--txt3);margin-left:auto">' + from + ' · ' + date + ' ' + time + '</span>' +
+      '</div>' +
+      '<div style="margin-top:8px;font-size:13.5px;font-weight:500;color:var(--txt)">' + esc(task.tz.title||'Задача') + '</div>' +
+      tzHtml + origHtml +
+      (btns ? '<div style="margin-top:10px;display:flex;gap:7px">' + btns + '</div>' : '') +
+    '</div>';
+  }
+
+  function refreshTgFeed() {
+    var feed  = document.getElementById('tg-feed');
+    var empty = document.getElementById('tg-empty');
+    var count = document.getElementById('tg-count');
+    if (!feed) return;
+
+    var tasks = Object.values(taskMap).sort(function(a,b){ return b.createdAt - a.createdAt; });
+    var filtered = tasks.filter(function(t) {
+      if (tgActiveFilter === 'pending') return t.status === 'pending' || t.status === 'analyzing';
+      if (tgActiveFilter === 'done')    return t.status === 'done' || t.status === 'error';
+      return true;
+    });
+
+    if (count) count.textContent = tasks.length ? tasks.length + ' сообщ.' : 'Нет сообщений';
+
+    if (filtered.length === 0) {
+      feed.innerHTML = '';
+      if (empty) empty.style.display = '';
+    } else {
+      if (empty) empty.style.display = 'none';
+      feed.innerHTML = filtered.map(renderTgCard).join('');
+    }
+  }
+
+  window.refreshTgFeed = refreshTgFeed;
+
+  function updateCounters() {
+    var tasks = Object.values(taskMap);
+    document.getElementById('cnt-new').textContent    = tasks.filter(function(t){ return t.status==='pending'; }).length;
+    document.getElementById('cnt-inprog').textContent = tasks.filter(function(t){ return t.status==='inprog'; }).length;
+    document.getElementById('cnt-done').textContent   = tasks.filter(function(t){ return t.status==='done'; }).length;
+  }
+
+  function refreshTaskList() {
+    var list  = document.getElementById('task-list');
+    var empty = document.getElementById('tasks-empty');
+    var tasks = Object.values(taskMap).sort(function(a,b){ return a.createdAt - b.createdAt; });
+    if (tasks.length === 0) {
+      list.innerHTML = ''; list.appendChild(empty); empty.style.display = '';
+    } else {
+      empty.style.display = 'none';
+      list.innerHTML = tasks.map(renderTask).join('');
+    }
+    updateCounters();
+  }
+
+  var evtSource = new EventSource('/api/tasks/events');
+  evtSource.onmessage = function(e) {
+    var data = JSON.parse(e.data);
+    if (data.type === 'init') {
+      taskMap = {};
+      data.tasks.forEach(function(t){ taskMap[t.id] = t; });
+    } else if (data.type === 'add' || data.type === 'update') {
+      taskMap[data.task.id] = data.task;
+    } else if (data.type === 'remove') {
+      delete taskMap[data.id];
+    }
+    refreshTaskList();
+    refreshTgFeed();
+  };
+
+  // ── Drag-and-drop task cards ──────────────────────────────────────
+  var list = document.getElementById('task-list');
+  var dragged = null;
+  if (list) {
+    list.addEventListener('dragstart', function(e){
+      dragged = e.target.closest('.task-card');
+      if (dragged) { setTimeout(function(){ dragged.classList.add('dragging'); }, 0); }
+    });
+    list.addEventListener('dragend', function(){
+      if (dragged) dragged.classList.remove('dragging');
+      dragged = null;
+      document.querySelectorAll('.drop-indicator').forEach(function(d){ d.remove(); });
+    });
+    list.addEventListener('dragover', function(e){
+      e.preventDefault();
+      document.querySelectorAll('.drop-indicator').forEach(function(d){ d.remove(); });
+      var target = e.target.closest('.task-card');
+      if (target && target !== dragged) {
+        var indicator = document.createElement('div');
+        indicator.className = 'drop-indicator';
+        target.parentNode.insertBefore(indicator, target);
+      }
+    });
+    list.addEventListener('drop', function(e){
+      e.preventDefault();
+      var target = e.target.closest('.task-card');
+      if (target && target !== dragged && dragged) {
+        list.insertBefore(dragged, target);
+      }
+      document.querySelectorAll('.drop-indicator').forEach(function(d){ d.remove(); });
+      // Renumber tasks
+      list.querySelectorAll('.task-num').forEach(function(n, i){ n.textContent = '#' + (i+1); });
+    });
+  }
+
+  // ── Настройки: лимиты (localStorage) + API ключи/модели (сервер) ─
+  var LIMITS_KEY = 'dp_limits';
+
+  function loadLimits() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(LIMITS_KEY) || '{}');
+      if (saved.bannerTitle)  document.getElementById('sett-banner-title-words').value = saved.bannerTitle;
+      if (saved.bannerSub)    document.getElementById('sett-banner-sub-words').value   = saved.bannerSub;
+      if (saved.letterBlocks) document.getElementById('sett-letter-blocks').value      = saved.letterBlocks;
+    } catch(e) {}
+  }
+
+  window.getLimits = function() {
+    try { return JSON.parse(localStorage.getItem(LIMITS_KEY) || '{}'); } catch(e) { return {}; }
+  };
+
+  function loadAppSettings() {
+    fetch('/api/settings').then(function(r){ return r.json(); }).then(function(d) {
+      var f = function(id, val) { var el = document.getElementById(id); if (el && val) el.value = val; };
+      f('sett-openai-key',    d.OPENAI_API_KEY);
+      f('sett-sendsay-login', d.SENDSAY_LOGIN);
+      f('sett-sendsay-pass',  d.SENDSAY_PASSWORD);
+      f('sett-tg-token',      d.TELEGRAM_BOT_TOKEN);
+      f('sett-model-main',    d.MODEL_MAIN);
+      f('sett-model-qa',      d.MODEL_QA);
+    }).catch(function(){});
+  }
+  window.loadAppSettings = loadAppSettings;
+
+  window.toggleEye = function(span) {
+    var inp = span.closest('.sett-input-wrap').querySelector('.sett-input');
+    if (!inp) return;
+    var hidden = inp.type === 'password';
+    inp.type = hidden ? 'text' : 'password';
+    var icon = span.querySelector('i');
+    if (icon) icon.className = hidden ? 'ti ti-eye-off' : 'ti ti-eye';
+  };
+
+  window.saveSettings = function() {
+    // Лимиты → localStorage
+    localStorage.setItem(LIMITS_KEY, JSON.stringify({
+      bannerTitle:  document.getElementById('sett-banner-title-words').value,
+      bannerSub:    document.getElementById('sett-banner-sub-words').value,
+      letterBlocks: document.getElementById('sett-letter-blocks').value,
+    }));
+
+    // API ключи + модели → сервер
+    var payload = {};
+    var g = function(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    var openai = g('sett-openai-key');
+    var login  = g('sett-sendsay-login');
+    var pass   = g('sett-sendsay-pass');
+    var tg     = g('sett-tg-token');
+    var modelMain = g('sett-model-main');
+    var modelQa   = g('sett-model-qa');
+    if (openai)    payload.OPENAI_API_KEY    = openai;
+    if (login)     payload.SENDSAY_LOGIN     = login;
+    if (pass)      payload.SENDSAY_PASSWORD  = pass;
+    if (tg)        payload.TELEGRAM_BOT_TOKEN = tg;
+    if (modelMain) payload.MODEL_MAIN        = modelMain;
+    if (modelQa)   payload.MODEL_QA          = modelQa;
+
+    fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then(function() {
+      showToast('Настройки сохранены');
+    }).catch(function() {
+      showToast('Лимиты сохранены, сервер недоступен');
+    });
+  };
+
+  loadLimits();
+
+  // ── PWA Service Worker ────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function(){});
+  }
+
+  // ── История задач ─────────────────────────────────────────────────
+  var histType = '';
+
+  window.histSetType = function(el, type) {
+    histType = type;
+    document.querySelectorAll('.hist-type-btn').forEach(function(b) {
+      b.classList.toggle('active', b === el);
+      b.style.background = b === el ? 'var(--acc-dim)' : '';
+      b.style.color = b === el ? 'var(--acc)' : '';
+      b.style.borderColor = b === el ? 'rgba(200,255,87,0.3)' : '';
+    });
+    loadHistory();
+  };
+
+  window.loadHistory = function() {
+    var params = new URLSearchParams();
+    if (histType) params.set('type', histType);
+    var search = document.getElementById('hist-search');
+    var from = document.getElementById('hist-from');
+    var to = document.getElementById('hist-to');
+    if (search && search.value) params.set('search', search.value);
+    if (from && from.value) params.set('dateFrom', from.value);
+    if (to && to.value) params.set('dateTo', to.value);
+
+    fetch('/api/tasks/history?' + params.toString())
+      .then(function(r) { return r.json(); })
+      .then(function(tasks) {
+        var tbody = document.getElementById('hist-tbody');
+        if (!tbody) return;
+        if (!tasks.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)">Нет завершённых задач</td></tr>';
+          return;
+        }
+        tbody.innerHTML = tasks.map(function(t) {
+          var tz = t.tz || {};
+          var type = tz.type || 'task';
+          var title = tz.title || 'Без названия';
+          var date = new Date(t.createdAt).toLocaleDateString('ru-RU', { day:'numeric', month:'short', year:'numeric' });
+
+          var iconHtml = type === 'letter'
+            ? '<div class="hist-icon" style="background:var(--acc-dim)"><i class="ti ti-mail" style="font-size:14px;color:var(--acc)"></i></div>'
+            : type === 'banner'
+            ? '<div class="hist-icon" style="background:rgba(96,165,250,0.1)"><i class="ti ti-photo" style="font-size:14px;color:var(--blue)"></i></div>'
+            : type === 'article'
+            ? '<div class="hist-icon" style="background:rgba(167,139,250,0.12)"><i class="ti ti-file-text" style="font-size:14px;color:var(--purple)"></i></div>'
+            : '<div class="hist-icon" style="background:var(--bg4)"><i class="ti ti-checkbox" style="font-size:14px;color:var(--txt2)"></i></div>';
+
+          var typeLabel = type === 'letter' ? '<span class="task-badge badge-letter">Письмо</span>'
+            : type === 'banner' ? '<span class="task-badge badge-banner">Баннер</span>'
+            : type === 'article' ? '<span class="task-badge badge-article">Статья</span>'
+            : '<span class="task-badge badge-unknown">Задача</span>';
+
+          var statusHtml = t.status === 'done'
+            ? '<span style="color:var(--green);font-size:12px;font-weight:500">Готово</span>'
+            : t.status === 'error'
+            ? '<span style="color:var(--red);font-size:12px;font-weight:500">Ошибка</span>'
+            : '<span style="color:var(--txt3);font-size:12px">Отклонено</span>';
+
+          return '<tr>'
+            + '<td>' + iconHtml + '</td>'
+            + '<td>' + typeLabel + '</td>'
+            + '<td style="color:var(--txt)">' + title + (t.fromName && t.fromName !== '?' ? ' <span style="color:var(--txt3);font-size:11px">· ' + t.fromName + '</span>' : '') + '</td>'
+            + '<td style="color:var(--txt2);font-size:12px">' + date + '</td>'
+            + '<td>' + statusHtml + '</td>'
+            + '<td><button class="btn btn-danger" style="padding:4px 7px" onclick="histDelete(\'' + t.id + '\',this)" title="Удалить"><i class="ti ti-trash" style="font-size:11px"></i></button></td>'
+            + '</tr>';
+        }).join('');
+      })
+      .catch(function() {
+        var tbody = document.getElementById('hist-tbody');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--red)">Ошибка загрузки</td></tr>';
+      });
+  };
+
+  window.histDelete = function(id, btn) {
+    btn.disabled = true;
+    fetch('/api/tasks/' + id, { method: 'DELETE' })
+      .then(function() { loadHistory(); })
+      .catch(function() { btn.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>
